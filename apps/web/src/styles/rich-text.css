@@ -1,0 +1,61 @@
+/* 写信窗与签名编辑器里的正文。寄出的邮件只带内联样式，这里仅负责编辑时的显示 */
+.rich-text {
+  /* 引用的邮件自带样式，限制在这个区域内，不能覆盖到界面其他部分 */
+  contain: layout paint style;
+  overflow-wrap: break-word;
+}
+
+.rich-text:focus-visible {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.rich-text blockquote {
+  margin: 8px 0;
+  padding-left: 14px;
+  border-left: 3px solid var(--line);
+  color: var(--text-secondary);
+}
+
+.rich-text :is(ul, ol) {
+  padding-left: 1.6em;
+}
+
+.rich-text ul {
+  list-style: disc;
+}
+
+.rich-text ol {
+  list-style: decimal;
+}
+
+.rich-text img {
+  max-width: 100%;
+}
+
+.rich-text img[data-remote-src] {
+  max-height: 56px;
+  border-radius: 4px;
+  background: var(--surface-sunken);
+  outline: 1px dashed var(--line);
+}
+
+/*
+ * 引用与粘贴来的内容常带着为白纸准备的深色文字，深色界面里会看不清，统一换成界面的文字颜色。
+ * 样式属性本身没有改动，寄出的仍是原来的配色；调色板的颜色由 utils/rich-text-colors.ts 处理。
+ */
+.rich-text.is-dark :is([style*='color'], font[color]):not(.color) {
+  color: inherit !important;
+}
+
+.rich-text.is-dark :is([style*='background'], [bgcolor]) {
+  background: none !important;
+}
+
+.rich-text.is-dark [style*='border'] {
+  border-color: var(--line) !important;
+}
+
+.rich-text.is-dark blockquote {
+  color: var(--text-secondary) !important;
+}

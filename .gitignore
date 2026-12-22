@@ -1,0 +1,16 @@
+node_modules/
+dist/
+# 打包产物与压缩缓存
+release/
+tools/packaging/.cache/
+*.log
+.DS_Store
+.env
+.env.local
+# 运行期数据（账户、缓存、密钥）绝不入库
+.volant-data/
+.volant-demo/
+# 本机的编辑器与助手配置
+.claude/
+.vscode/
+.idea/

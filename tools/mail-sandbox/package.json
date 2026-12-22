@@ -1,0 +1,18 @@
+{
+  "name": "@volant/mail-sandbox",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "本地邮件服务器沙盒：用于自动化测试与离线体验，不连接任何真实邮箱",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "imapkit": "^6.5.0",
+    "nodemailer": "^10.6.10",
+    "smtp-server": "^3.23.0"
+  }
+}

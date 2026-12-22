@@ -1,0 +1,12 @@
+{
+  "name": "函达",
+  "short_name": "函达",
+  "description": "轻量化多账户邮件客户端",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#1534d1",
+  "theme_color": "#1534d1",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

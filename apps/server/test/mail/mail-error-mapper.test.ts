@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import type { ErrorCode } from '@volant/shared/errors';
+import { mapMailError } from '../../src/mail/mail-error-mapper.ts';
+
+/** 文案取自各服务商的真实回复 */
+const CASES: Array<{ name: string; error: Record<string, unknown>; expected: ErrorCode }> = [
+  {
+    name: 'QQ 未开启服务或授权码错误',
+    error: { authenticationFailed: true, responseText: 'Login fail. Account is abnormal, service is not open, password is incorrect, login frequency limited, or system is busy.' },
+    expected: 'MAIL_AUTH_FAILED',
+  },
+  { name: '网易登录不安全', error: { responseText: 'SELECT Unsafe Login. Please contact kefu@188.com for help' }, expected: 'MAIL_AUTH_FAILED' },
+  { name: '网易 SMTP 授权码错误', error: { code: 'EAUTH', response: '535 Error: authentication failed' }, expected: 'MAIL_AUTH_FAILED' },
+  {
+    name: 'Gmail 需要应用密码',
+    error: { authenticationFailed: true, responseText: 'Application-specific password required: https://support.google.com/accounts/answer/185833 (Failure)' },
+    expected: 'MAIL_AUTH_FAILED',
+  },
+  { name: 'Zoho 未开启 IMAP', error: { authenticationFailed: true, responseText: 'You are yet to enable IMAP for your account.' }, expected: 'MAIL_SERVICE_DISABLED' },
+  { name: 'Outlook 未开启 IMAP', error: { responseText: 'User is authenticated but not connected.' }, expected: 'MAIL_SERVICE_DISABLED' },
+  {
+    name: 'Outlook 停用 SMTP',
+    error: { code: 'EAUTH', response: '535 5.7.139 Authentication unsuccessful, SmtpClientAuthentication is disabled for the Mailbox.' },
+    expected: 'MAIL_SMTP_AUTH_DISABLED',
+  },
+  { name: '域名无法解析', error: { code: 'ENOTFOUND', message: 'getaddrinfo ENOTFOUND imap.example.com' }, expected: 'MAIL_NETWORK_UNREACHABLE' },
+  { name: '连接超时', error: { code: 'CONNECT_TIMEOUT' }, expected: 'MAIL_CONNECTION_TIMEOUT' },
+  { name: '证书过期', error: { code: 'CERT_HAS_EXPIRED' }, expected: 'MAIL_TLS_FAILED' },
+  { name: '证书错误被包装为套接字错误', error: { code: 'ESOCKET', message: 'self-signed certificate in chain' }, expected: 'MAIL_TLS_FAILED' },
+  { name: '收件人不存在', error: { code: 'EENVELOPE', responseCode: 550, response: '550 User not found' }, expected: 'MAIL_RECIPIENT_REJECTED' },
+  { name: '灰名单要求稍后重试', error: { code: 'EENVELOPE', responseCode: 451, response: '451 greylisted' }, expected: 'MAIL_RATE_LIMITED' },
+  { name: '判为垃圾邮件', error: { code: 'EMESSAGE', responseCode: 554, response: '554 DT:SPM' }, expected: 'MAIL_MESSAGE_REJECTED' },
+  { name: '下载到一半取不到内容', error: { code: 'DownloadIncomplete', message: 'Message disappeared before the download completed' }, expected: 'MAIL_DOWNLOAD_INTERRUPTED' },
+  { name: '未知错误', error: { message: 'something odd' }, expected: 'MAIL_SERVER_ERROR' },
+];
+
+describe('邮件错误归类', () => {
+  for (const { name, error, expected } of CASES) {
+    it(`${name} → ${expected}`, () => {
+      assert.equal(mapMailError(error).code, expected);
+    });
+  }
+
+  it('多地址同时连接失败时取首个具体原因', () => {
+    const aggregate = new AggregateError([Object.assign(new Error('refused'), { code: 'ECONNREFUSED' })]);
+    assert.equal(mapMailError(aggregate).code, 'MAIL_NETWORK_UNREACHABLE');
+  });
+});

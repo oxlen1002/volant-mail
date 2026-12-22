@@ -1,0 +1,38 @@
+{
+  "name": "volant-mail",
+  "version": "1.0.0",
+  "private": true,
+  "description": "函达 · 轻量化多账户邮件客户端",
+  "type": "module",
+  "engines": {
+    "node": ">=24.12.0"
+  },
+  "workspaces": [
+    "packages/shared",
+    "apps/server",
+    "apps/web",
+    "tools/mail-sandbox",
+    "tools/ai-sandbox",
+    "tools/demo",
+    "tools/maintenance",
+    "tools/packaging"
+  ],
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning apps/server/src/main.ts",
+    "start:headless": "node --disable-warning=ExperimentalWarning apps/server/src/main.ts --no-window",
+    "build": "npm run build --workspace @volant/web",
+    "dev:server": "node --disable-warning=ExperimentalWarning --watch-path=apps/server/src --watch-path=packages/shared/src apps/server/src/main.ts --no-window --dev",
+    "dev:web": "npm run dev --workspace @volant/web",
+    "demo": "node --disable-warning=ExperimentalWarning tools/demo/src/run-demo.ts",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "probe:providers": "node tools/maintenance/src/probe-providers.ts",
+    "shortcut": "node tools/maintenance/src/create-shortcut.ts",
+    "package": "node --disable-warning=ExperimentalWarning tools/packaging/src/build-release.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "~6.0.3",
+    "vue-tsc": "^3.4.4"
+  }
+}

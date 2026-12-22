@@ -1,0 +1,29 @@
+{
+  "name": "@volant/web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "函达界面：收信、阅读、写信与账户接入",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "vue-tsc -p tsconfig.json",
+    "test": "node --test \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@volant/shared": "1.0.0",
+    "@tanstack/vue-virtual": "^3.14.4",
+    "dompurify": "^3.5.2",
+    "pinia": "^4.1.1",
+    "squire-rte": "^2.4.11",
+    "vue": "^3.5.48",
+    "vue-router": "^5.7.6"
+  },
+  "devDependencies": {
+    "@phosphor-icons/core": "^2.1.1",
+    "@types/jsdom": "^30.0.0",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "jsdom": "^31.3.0",
+    "vite": "^8.4.5"
+  }
+}

@@ -1,0 +1,184 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--surface-canvas);
+  color: var(--text-primary);
+  font: 400 14px/1.5 var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+p,
+ol,
+ul,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+ol,
+ul {
+  list-style: none;
+}
+
+button,
+input,
+select,
+textarea {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+a {
+  color: var(--accent);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  border-radius: var(--radius-small);
+  box-shadow: var(--focus-ring);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * 主要区域使用 BaseScrollArea，对话框、菜单这类小区域用外观相同的原生滚动条。
+ * 两种写法不能同时生效：Chromium 只要看到 scrollbar-width 就会忽略自定义滑块，改画带箭头的系统样式。
+ */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background: var(--scroll-thumb) content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scroll-thumb-active);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll-thumb) transparent;
+  }
+}
+
+/* 直接画在涂装上的控件：换上一套反白的变量，组件自身不需要知道底色变了 */
+.livery-surface {
+  --text-primary: #ffffff;
+  --text-secondary: rgb(255 255 255 / 92%);
+  --text-tertiary: rgb(255 255 255 / 84%);
+  --text-on-accent: var(--surface-sidebar);
+  --accent: #ffffff;
+  --accent-strong: #ffffff;
+  --line: rgb(255 255 255 / 40%);
+  --surface-field: rgb(255 255 255 / 15%);
+  --surface-hover: rgb(255 255 255 / 15%);
+  --surface-pressed: rgb(255 255 255 / 24%);
+  --focus-ring: 0 0 0 2px var(--surface-sidebar), 0 0 0 4px #ffffff;
+
+  color: #ffffff;
+}
+
+/* 由 use-motion.ts 综合系统设置与应用内的偏好写入 */
+:root[data-motion='reduced'] *,
+:root[data-motion='reduced'] *::before,
+:root[data-motion='reduced'] *::after {
+  animation-duration: 1ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+  transition-delay: 0ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* 切换主题时两张截图直接叠放，扩散效果由脚本完成 */
+:root[data-transition='theme']::view-transition-old(root),
+:root[data-transition='theme']::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* 悬停提示由指令动态创建，样式只能放在全局 */
+.tooltip {
+  position: fixed;
+  inset: auto;
+  max-width: 320px;
+  margin: 0;
+  padding: 4px 9px;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: var(--surface-bubble);
+  color: var(--text-on-bubble);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.tooltip kbd {
+  margin-left: 8px;
+  opacity: 0.7;
+  font: inherit;
+}

@@ -1,0 +1,116 @@
+/* 声明为颜色类型后，脚本读到的是解析后的实际色值，用来同步窗口标题栏 */
+@property --surface-sidebar {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #1534d1;
+}
+
+/*
+ * 设计变量。每个颜色同时给出浅色“日航”与深色“夜航”两种取值，由 color-scheme 决定生效的一种，
+ * 组件里不需要再为深色模式单独写规则。
+ */
+:root {
+  color-scheme: light dark;
+
+  /* 当前涂装，由 use-livery.ts 按所在邮箱写入；其余强调色都从机身色推导 */
+  --livery-body: #1534d1;
+  --livery-stripe-first: #ff4b2b;
+  --livery-stripe-second: #ffc933;
+
+  /* 整块上色的侧栏：文字一律白色 */
+  --surface-sidebar: light-dark(var(--livery-body), color-mix(in oklab, var(--livery-body) 52%, #04060f));
+  --text-on-sidebar: #ffffff;
+  --text-on-sidebar-soft: rgb(255 255 255 / 82%);
+
+  /* 列表略带一点机身色，信纸始终是中性的白，视线自然落在正在读的信上 */
+  --surface-canvas: light-dark(color-mix(in oklab, var(--livery-body) 6%, #f8f9fd), color-mix(in oklab, var(--livery-body) 5%, #0b0e19));
+  --surface-paper: light-dark(#ffffff, #131726);
+  --surface-raised: light-dark(#ffffff, #1c2134);
+  --surface-sunken: light-dark(color-mix(in oklab, var(--livery-body) 5%, #f7f8fc), #0f1320);
+  /* 画在带色底面上的输入框：深色模式用半透明白，跟着底色走 */
+  --surface-field: light-dark(#ffffff, rgb(214 222 255 / 9%));
+  --surface-hover: light-dark(rgb(13 24 74 / 6%), rgb(214 222 255 / 7%));
+  --surface-pressed: light-dark(rgb(13 24 74 / 11%), rgb(214 222 255 / 12%));
+  --surface-selected: light-dark(color-mix(in srgb, var(--livery-body) 13%, transparent), color-mix(in srgb, var(--accent) 18%, transparent));
+
+  /* 列表里选中的那一行：实心的机身色，上面压白字 */
+  --surface-selection: light-dark(var(--livery-body), color-mix(in oklab, var(--livery-body) 74%, #04060f));
+
+  --text-primary: light-dark(#0b1230, #eaedfb);
+  --text-secondary: light-dark(#434b6b, #b1b8d2);
+  --text-tertiary: light-dark(#5a6283, #959dbb);
+  --text-on-accent: light-dark(#ffffff, #0a0f22);
+
+  /* 半透明，叠在任何一层底色上都保持同样的对比 */
+  --line: light-dark(rgb(13 24 74 / 18%), rgb(214 222 255 / 17%));
+  --line-soft: light-dark(rgb(13 24 74 / 10%), rgb(214 222 255 / 10%));
+
+  /* 主操作与选中。深色模式固定明度，只取机身色的色相，保证每种涂装都看得清 */
+  --accent: light-dark(var(--livery-body), oklch(from var(--livery-body) 0.79 calc(c * 0.62) h));
+  --accent-strong: light-dark(oklch(from var(--livery-body) calc(l - 0.07) c h), oklch(from var(--livery-body) 0.86 calc(c * 0.45) h));
+  --accent-wash: light-dark(color-mix(in oklab, var(--livery-body) 11%, #ffffff), color-mix(in oklab, var(--livery-body) 34%, #131726));
+
+  /* 信号红：未读与提醒，只用在需要被一眼看到的地方；写成小字时需要更深一档才看得清 */
+  --signal: light-dark(#f0401f, #ff6f52);
+  --signal-text: light-dark(#b82c0e, #ff8f78);
+  --signal-wash: light-dark(#ffe9e3, #472219);
+
+  --star: light-dark(#e09400, #ffc548);
+  --danger: light-dark(#b3261e, #ff9b8f);
+  --danger-wash: light-dark(#fdebe9, #43221e);
+  --success: light-dark(#14754a, #7fd9a8);
+
+  /* 信纸边缘的航空斜纹：饰带色与机身色相间，每家邮箱各有一套 */
+  --stripe-first: var(--livery-stripe-first);
+  --stripe-second: light-dark(var(--livery-body), var(--accent));
+
+  /* 浮在界面之上的深色条：提示与悬停说明 */
+  --surface-bubble: light-dark(#0b1230, #e6eafc);
+  --text-on-bubble: light-dark(#f3f5ff, #0b1230);
+  --accent-on-bubble: light-dark(oklch(from var(--livery-body) 0.82 calc(c * 0.6) h), var(--livery-body));
+
+  --scroll-thumb: light-dark(rgb(28 40 92 / 32%), rgb(206 214 255 / 30%));
+  --scroll-thumb-active: light-dark(rgb(28 40 92 / 52%), rgb(206 214 255 / 50%));
+
+  --focus-ring: 0 0 0 2px var(--surface-paper), 0 0 0 4px var(--accent);
+  --shadow-paper: 0 1px 2px light-dark(rgb(11 18 48 / 8%), rgb(0 0 0 / 34%)), 0 10px 28px light-dark(rgb(11 18 48 / 8%), rgb(0 0 0 / 26%));
+  --shadow-overlay: 0 2px 6px light-dark(rgb(11 18 48 / 12%), rgb(0 0 0 / 44%)), 0 24px 60px light-dark(rgb(11 18 48 / 26%), rgb(0 0 0 / 56%));
+
+  --font-ui: 'Segoe UI Variable Text', -apple-system, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei UI', system-ui, sans-serif;
+  /* 标题：西文与数字用机场标识式的 DIN 字形，中文用最粗的黑体；都是系统自带字体，不增加体积 */
+  --font-display: 'Bahnschrift', 'DIN Alternate', 'Avenir Next', 'HarmonyOS Sans SC', 'MiSans', 'Noto Sans SC', 'Source Han Sans SC', 'PingFang SC', 'Microsoft YaHei UI', sans-serif;
+  /* 邮戳、邮票与翻牌上的窄体字，各系统都有自带的对应字体 */
+  --font-postal: 'Bahnschrift', 'DIN Condensed', 'DIN Alternate', 'Avenir Next Condensed', 'Roboto Condensed', 'Noto Sans SC', sans-serif;
+  --font-code: 'Cascadia Code', 'SF Mono', Consolas, 'Noto Sans Mono CJK SC', monospace;
+
+  --radius-small: 6px;
+  --radius-medium: 9px;
+  --radius-large: 14px;
+
+  /* 贯穿全局的前倾角度，与航空斜纹一致 */
+  --slant: -14deg;
+
+  --ease-out: cubic-bezier(0.22, 0.9, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-stamp: cubic-bezier(0.3, 1.5, 0.5, 1);
+  /* 弹簧曲线：先冲过头再回落，用于会移动的实物；柔和版几乎不过冲，用于大块面 */
+  --ease-spring: linear(
+    0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%,
+    1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1
+  );
+  --ease-glide: linear(
+    0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001
+  );
+  --duration-quick: 120ms;
+  --duration-normal: 240ms;
+  --duration-slow: 460ms;
+  --duration-spring: 620ms;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}

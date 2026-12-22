@@ -1,0 +1,14 @@
+{
+  "name": "@volant/maintenance",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "维护脚本：复核服务商的服务器地址、创建桌面快捷方式",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@volant/server": "1.0.0",
+    "@volant/shared": "1.0.0"
+  }
+}

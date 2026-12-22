@@ -1,0 +1,17 @@
+{
+  "name": "@volant/demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "离线体验：本机沙盒邮局、模拟 AI 与一批样例邮件，不连接任何真实服务",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@volant/ai-sandbox": "1.0.0",
+    "@volant/mail-sandbox": "1.0.0",
+    "@volant/server": "1.0.0",
+    "@volant/shared": "1.0.0",
+    "nodemailer": "^10.6.10"
+  }
+}
