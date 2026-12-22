@@ -2,6 +2,7 @@
   "name": "volant-mail",
   "version": "1.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Volant Mail · 轻量化多账户邮件客户端",
   "type": "module",
   "engines": {

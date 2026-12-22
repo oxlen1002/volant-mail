@@ -2,6 +2,7 @@
   "name": "@volant/web",
   "version": "1.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Volant Mail 界面：收信、阅读、写信与账户接入",
   "scripts": {

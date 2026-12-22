@@ -8,7 +8,7 @@ import { APP_VERSION } from '../../../apps/server/src/config/app-config.ts';
 import { bundleApplication } from './bundle-application.ts';
 import { compileReleasePrograms, type ReleasePaths } from './native-programs.ts';
 import { createPackageArchiver } from './package-archiver.ts';
-import { DEFAULT_OUTPUT_DIR } from './packaging-paths.ts';
+import { DEFAULT_OUTPUT_DIR, LICENSE_FILE, PACKAGED_LICENSE_NAME, PACKAGED_NOTICES_NAME } from './packaging-paths.ts';
 import { composeThirdPartyNotices } from './third-party-notices.ts';
 import { verifyPortableEdition } from './verification/verify-portable-edition.ts';
 import { verifySetup } from './verification/verify-setup.ts';
@@ -34,7 +34,8 @@ async function buildRelease({ outputDir, isOffline }: PackagingOptions): Promise
   try {
     console.log('正在构建界面与服务…');
     const modules = await bundleApplication(applicationDir);
-    await writeFile(path.join(applicationDir, 'THIRD-PARTY-NOTICES.txt'), await composeThirdPartyNotices(modules, { isOffline }));
+    await copyFile(LICENSE_FILE, path.join(applicationDir, PACKAGED_LICENSE_NAME));
+    await writeFile(path.join(applicationDir, PACKAGED_NOTICES_NAME), await composeThirdPartyNotices(modules, { isOffline }));
 
     console.log('正在压缩（运行环境首次约需 40 秒，之后使用缓存）…');
     await mkdir(runtimeDir);

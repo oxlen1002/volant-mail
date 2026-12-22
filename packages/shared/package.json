@@ -2,6 +2,7 @@
   "name": "@volant/shared",
   "version": "1.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "前后端共享契约：邮箱与 AI 服务目录、接口类型、错误码",
   "exports": {

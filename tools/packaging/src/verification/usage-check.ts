@@ -8,6 +8,7 @@ import { type MailSandbox, startMailSandbox } from '@volant/mail-sandbox';
 import { PRODUCT_NAME } from '@volant/shared/brand';
 import type { AccountDto, AiSettingsDto, DraftDto, SummaryEvent } from '@volant/shared/contracts';
 import { ApiClient, buildAccountRequest } from '../../../../apps/server/test/support/api-client.ts';
+import { LICENSE_FILE, PACKAGED_LICENSE_NAME, PACKAGED_NOTICES_NAME } from '../packaging-paths.ts';
 import { check, measureMs, waitUntil } from './check.ts';
 import type { WindowBounds } from './hidden-desktop.ts';
 import type { ProgramUnderCheck } from './program-under-check.ts';
@@ -60,6 +61,7 @@ class UsageCheck {
   async run(): Promise<{ laterLaunchMs: number }> {
     await this.#client.signIn(await this.#program.launch());
     await check('界面文件齐全', () => this.#checkInterface());
+    await check('许可文件齐全', () => this.#checkLicenses());
     await check('接入邮箱并带附件发信', () => this.#checkMail());
     await check('AI 总结', () => this.#checkSummary());
     await check('系统钥匙串模块', () => this.#checkKeyring());
@@ -81,6 +83,13 @@ class UsageCheck {
       assert.equal(response.status, 200, `${fileName} 返回了 ${response.status}`);
       assert.deepEqual(Buffer.from(await response.arrayBuffer()), await readFile(path.join(webDir, fileName)), `${fileName} 的内容不一致`);
     }
+  }
+
+  async #checkLicenses(): Promise<void> {
+    const applicationDir = await this.#program.findPackageDir('application');
+    const [license, notices] = await Promise.all([PACKAGED_LICENSE_NAME, PACKAGED_NOTICES_NAME].map((fileName) => readFile(path.join(applicationDir, fileName), 'utf8')));
+    assert.equal(license, await readFile(LICENSE_FILE, 'utf8'), '许可证与项目里的不一致');
+    assert.match(notices ?? '', /^Node\.js v\d/m, '第三方许可声明不完整');
   }
 
   async #checkMail(): Promise<void> {
