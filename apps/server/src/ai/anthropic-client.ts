@@ -4,7 +4,7 @@ import { AI_POLICY } from '../config/ai-policy.ts';
 import { AppError } from '../utils/app-error.ts';
 import type { AiClient, AiEndpoint, AiTextListener, AiTextRequest, AiTextResult } from './ai-client.ts';
 import { createUnreachableError, redactSecret } from './ai-error-mapper.ts';
-import type { ServiceFetch } from './service-fetch.ts';
+import type { ServiceFetch } from '../network/service-fetch.ts';
 
 /** 被安全策略拒绝时，由服务端自动换用官方指定的备用模型再试一次 */
 const REFUSAL_FALLBACK = { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' } as const;

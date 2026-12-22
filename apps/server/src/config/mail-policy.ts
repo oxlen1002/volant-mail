@@ -55,6 +55,9 @@ export const MAIL_POLICY = {
   delivery: {
     smtpConnectTimeoutMs: 20 * SECOND,
     smtpSocketTimeoutMs: 2 * MINUTE,
+    /** 走 HTTPS 接口发信时：连上对方的最长等待，以及整封信发出并得到答复的最长等待 */
+    webConnectTimeoutMs: 20 * SECOND,
+    webReplyTimeoutMs: 3 * MINUTE,
     /** 尚未连上服务器就失败的邮件可以放心重发；达到次数后转为“发送失败”由用户处理 */
     maxConnectAttempts: 5,
     connectRetry: { baseDelayMs: 15 * SECOND, maxDelayMs: 5 * MINUTE },
@@ -78,6 +81,7 @@ export const MAIL_POLICY = {
     flowLifetimeMs: 10 * MINUTE,
     /** 访问令牌到期前提前刷新 */
     refreshLeadMs: 5 * MINUTE,
+    connectTimeoutMs: 15 * SECOND,
     requestTimeoutMs: 20 * SECOND,
   },
   discovery: {

@@ -5,6 +5,7 @@ import { computed, ref, shallowRef } from 'vue';
 import { draftApi } from '../api/draft-api.ts';
 import { describeFailure } from '../api/http-client.ts';
 import { formatBytes } from '../utils/byte-format.ts';
+import { getDeliveryToastKey } from '../utils/delivery-failure.ts';
 import { extractWrittenText, prependPlainText } from '../utils/editor-html.ts';
 import { createDebouncer } from '../utils/schedule.ts';
 import { useConfirmStore } from './confirm-store.ts';
@@ -434,7 +435,7 @@ export const useComposerStore = defineStore('composer', () => {
 
   function announceQueued(draft: DraftDto): void {
     const remainingMs = (draft.sendAt ?? 0) - Date.now();
-    const key = `delivery-${draft.id}`;
+    const key = getDeliveryToastKey(draft.id);
     if (remainingMs > 0) {
       toasts.info('信已封好，马上寄出', { key, durationMs: remainingMs, action: { label: '撤回', run: () => cancelSend(draft.id) } });
     } else {

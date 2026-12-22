@@ -1,11 +1,14 @@
 <script setup lang="ts">
+import type { DraftDto } from '@volant/shared/contracts';
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
+import { useAccountSettingsLink } from '../../composables/use-account-settings-link.ts';
 import type { IconName } from '../../constants/icons.ts';
 import { useAccountStore } from '../../stores/account-store.ts';
 import { useConnectionStore } from '../../stores/connection-store.ts';
 import { useDraftStore } from '../../stores/draft-store.ts';
 import { useMailboxStore } from '../../stores/mailbox-store.ts';
+import { type AccountTopic, findAccountRemedy } from '../../utils/delivery-failure.ts';
 import BaseIcon from '../base/BaseIcon.vue';
 
 interface ListNotice {
@@ -18,6 +21,7 @@ interface ListNotice {
 }
 
 const router = useRouter();
+const openAccountSettings = useAccountSettingsLink();
 const accounts = useAccountStore();
 const connection = useConnectionStore();
 const drafts = useDraftStore();
@@ -34,7 +38,7 @@ const signInNotices = computed<ListNotice[]>(() =>
       tone: 'is-danger',
       message: `${account.email} 需要重新登录`,
       detail: account.failure?.message ?? null,
-      action: { label: '去处理', run: () => void router.push({ name: 'settings', params: { section: 'accounts' }, query: { account: account.id } }) },
+      action: { label: '去处理', run: () => openAccountSettings(account.id) },
     })),
 );
 
@@ -60,15 +64,43 @@ const offlineNotices = computed<ListNotice[]>(() => {
 });
 const accountNotices = computed(() => [...signInNotices.value, ...offlineNotices.value]);
 
+const findRemedy = ({ accountId, failure }: DraftDto): AccountTopic | null => findAccountRemedy(failure, accounts.accountById.get(accountId));
+
+/** 光等待没有用、要换发信方式或更新凭据才能寄出的邮件。需要重新登录的账户已经另有提示 */
+const blockedDeliveryNotices = computed<ListNotice[]>(() =>
+  visibleAccounts.value
+    .filter(({ status }) => status !== 'auth-required')
+    .flatMap((account) => {
+      const blockedDrafts = [...drafts.failedDrafts, ...drafts.waitingDrafts].filter((draft) => draft.accountId === account.id && findRemedy(draft));
+      const [firstDraft] = blockedDrafts;
+      const topic = firstDraft && findRemedy(firstDraft);
+      if (!topic) {
+        return [];
+      }
+      return [
+        {
+          key: `blocked-${account.id}`,
+          icon: 'warning',
+          tone: 'is-danger',
+          message: `${account.email} 有 ${blockedDrafts.length} 封邮件寄不出去`,
+          detail: firstDraft.failure?.message ?? null,
+          action: { label: '去处理', run: () => openAccountSettings(account.id, topic) },
+        } satisfies ListNotice,
+      ];
+    }),
+);
+
 const deliveryNotices = computed<ListNotice[]>(() => {
   const isViewingDrafts = mailbox.view.scope === 'drafts';
+  const failedCount = drafts.failedDrafts.filter((draft) => !findRemedy(draft)).length;
+  const waitingCount = drafts.waitingDrafts.filter((draft) => !findRemedy(draft)).length;
   const openDrafts = { label: '查看', run: () => void router.push({ name: 'mail', params: { scope: 'drafts' } }) };
   const notices: ListNotice[] = [];
-  if (drafts.failedDrafts.length > 0 && !isViewingDrafts) {
-    notices.push({ key: 'failed-drafts', icon: 'warning', tone: 'is-danger', message: `${drafts.failedDrafts.length} 封邮件没有寄出`, action: openDrafts });
+  if (failedCount > 0 && !isViewingDrafts) {
+    notices.push({ key: 'failed-drafts', icon: 'warning', tone: 'is-danger', message: `${failedCount} 封邮件没有寄出`, action: openDrafts });
   }
-  if (drafts.waitingDrafts.length > 0 && !isViewingDrafts) {
-    notices.push({ key: 'waiting-drafts', icon: 'wifi-slash', tone: 'is-muted', message: `${drafts.waitingDrafts.length} 封邮件等待网络恢复后寄出`, action: openDrafts });
+  if (waitingCount > 0 && !isViewingDrafts) {
+    notices.push({ key: 'waiting-drafts', icon: 'wifi-slash', tone: 'is-muted', message: `${waitingCount} 封邮件等待网络恢复后寄出`, action: openDrafts });
   }
   return notices;
 });
@@ -82,6 +114,7 @@ const notices = computed<ListNotice[]>(() => {
   const refreshFailure = mailbox.refreshFailure;
   return [
     ...accountNotices.value,
+    ...blockedDeliveryNotices.value,
     ...deliveryNotices.value,
     ...(refreshFailure && !isRefreshFailureExplained
       ? [{ key: 'refresh', icon: 'wifi-slash', tone: 'is-muted', message: `没能刷新：${refreshFailure.message}`, detail: refreshFailure.detail, action: { label: '重试', run: () => void mailbox.refresh() } } satisfies ListNotice]

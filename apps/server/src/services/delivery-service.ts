@@ -1,23 +1,21 @@
 import type { DraftDto, MailAddress } from '@volant/shared/contracts';
-import { getProvider, type ServerEndpoint } from '@volant/shared/providers';
+import { getProvider } from '@volant/shared/providers';
 import { MAIL_POLICY } from '../config/mail-policy.ts';
 import type { AccountRepository } from '../database/repositories/account-repository.ts';
 import type { DraftRepository } from '../database/repositories/draft-repository.ts';
 import type { MessageRepository } from '../database/repositories/message-repository.ts';
 import type { EventBus } from '../events/event-bus.ts';
 import { isConnectivityFailure, mapMailError } from '../mail/mail-error-mapper.ts';
-import { sendViaGraph } from '../mail/outgoing/graph-sender.ts';
 import { type ComposedMail, composeMail } from '../mail/outgoing/mime-composer.ts';
-import { connectSmtp, isSameEndpoint } from '../mail/outgoing/smtp-connector.ts';
 import type { DeliveryReceipt } from '../mail/outgoing/smtp-session.ts';
 import type { AccountRecord } from '../models/account-record.ts';
 import type { DraftRecord } from '../models/draft-record.ts';
 import { AppError } from '../utils/app-error.ts';
 import { calculateBackoff } from '../utils/async-control.ts';
 import type { Logger } from '../utils/logger.ts';
-import type { CredentialService } from './credential-service.ts';
 import type { DraftService } from './draft-service.ts';
 import type { OperationService } from './operation-service.ts';
+import type { OutgoingChannelService } from './outgoing-channel-service.ts';
 import type { PreferenceService } from './preference-service.ts';
 import type { SentArchiveService } from './sent-archive-service.ts';
 
@@ -28,22 +26,12 @@ interface DeliveryServiceDependencies {
   drafts: DraftRepository;
   messages: MessageRepository;
   draftService: DraftService;
-  credentialService: CredentialService;
+  channelService: OutgoingChannelService;
   operationService: OperationService;
   sentArchive: SentArchiveService;
   preferences: PreferenceService;
   events: EventBus;
   logger: Logger;
-  graphSendMailUrl: string;
-}
-
-/** 同一线路的其他端口可作为备用；自定义服务器只使用用户填写的地址 */
-export function listSmtpCandidates(account: Pick<AccountRecord, 'providerId' | 'smtp'>): ServerEndpoint[] {
-  const siblingEndpoints = getProvider(account.providerId)
-    .serverProfiles.filter((profile) => profile.smtp.some((endpoint) => endpoint.host === account.smtp.host))
-    .flatMap((profile) => profile.smtp)
-    .filter((endpoint) => !isSameEndpoint(endpoint, account.smtp));
-  return [account.smtp, ...siblingEndpoints];
 }
 
 function collectRecipients(draft: DraftRecord): MailAddress[] {
@@ -133,7 +121,7 @@ export class DeliveryService {
   }
 
   async #performDelivery(draftId: string): Promise<void> {
-    const { drafts, accounts, draftService, logger } = this.#dependencies;
+    const { drafts, accounts, channelService, draftService, logger } = this.#dependencies;
     const queuedDraft = drafts.findById(draftId);
     const account = queuedDraft ? accounts.findById(queuedDraft.accountId) : null;
     if (queuedDraft?.status !== 'queued' || !account) {
@@ -142,7 +130,7 @@ export class DeliveryService {
     const draft = draftService.transition(queuedDraft, { status: 'sending', sendAt: null, failure: null });
     try {
       const mail = await this.#compose(draft, account);
-      const receipt = await this.#transmit(account, mail);
+      const receipt = await channelService.transmit(account, mail);
       await this.#complete(draft, account, mail, receipt);
     } catch (error) {
       const failure = mapMailError(error);
@@ -180,30 +168,12 @@ export class DeliveryService {
     }
   }
 
-  async #transmit(account: AccountRecord, mail: ComposedMail): Promise<DeliveryReceipt> {
-    const { credentialService, accounts, graphSendMailUrl } = this.#dependencies;
-    if (account.outgoingChannel === 'graph') {
-      await sendViaGraph(graphSendMailUrl, await credentialService.resolveGraphAccessToken(account.id), mail.archiveCopy);
-      return { rejectedRecipients: [] };
-    }
-    const options = await credentialService.resolveSmtpConnection(account);
-    const { session, endpoint } = await connectSmtp(options, listSmtpCandidates(account));
-    if (!isSameEndpoint(endpoint, account.smtp)) {
-      accounts.updateSmtpEndpoint(account.id, endpoint);
-    }
-    try {
-      return await session.send(mail.envelope, mail.raw);
-    } finally {
-      session.close();
-    }
-  }
-
   /** 到这里邮件已经寄出，后续任何一步出错都不能把状态退回“失败”，否则用户会重发 */
   async #complete(draft: DraftRecord, account: AccountRecord, mail: ComposedMail, receipt: DeliveryReceipt): Promise<void> {
     const { draftService, sentArchive, events, logger } = this.#dependencies;
     this.#connectAttempts.delete(draft.id);
     try {
-      const isSavedByServer = getProvider(account.providerId).traits.savesSentCopy || account.outgoingChannel === 'graph';
+      const isSavedByServer = getProvider(account.providerId).traits.savesSentCopy || account.outgoingChannel !== 'smtp';
       await sentArchive.archive(account.id, mail, isSavedByServer);
       this.#updateSourceMessage(draft);
     } catch (error) {

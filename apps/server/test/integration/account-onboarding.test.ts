@@ -107,7 +107,7 @@ describe('账户接入', () => {
     standardSandbox.smtpFault = { stage: 'connect', code: 421, message: 'Service not available', shouldDisconnect: true };
     const body = buildAccountRequest(standardSandbox, GMAIL_USER);
     const response = await app.call('/api/accounts', { method: 'POST', body });
-    assert.equal(response.code, 'MAIL_NETWORK_UNREACHABLE');
+    assert.equal(response.code, 'MAIL_SMTP_BLOCKED');
     assert.deepEqual(await app.request<AccountDto[]>('/api/accounts'), []);
 
     await connectAccount(app, standardSandbox, GMAIL_USER, { allowReceiveOnly: true });

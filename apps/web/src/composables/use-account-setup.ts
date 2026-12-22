@@ -18,7 +18,7 @@ import { isSameAddress, isValidAddress } from '../utils/mail-address.ts';
 import { createDebouncer } from '../utils/schedule.ts';
 import { createEmptyServerFields, profileToServerFields, toServerFields, toServerPair, type ServerFields } from '../utils/server-endpoint.ts';
 import { joinWithSpacing } from '../utils/text-spacing.ts';
-import { useMicrosoftOAuth, type MicrosoftGrant } from './use-microsoft-oauth.ts';
+import { useBrowserAuthorization, type AuthorizationGrant } from './use-browser-authorization.ts';
 
 const DISCOVERY_DELAY_MS = 450;
 
@@ -36,7 +36,7 @@ export function useAccountSetup() {
   const accounts = useAccountStore();
   const folders = useFolderStore();
   const preferences = usePreferenceStore();
-  const oauth = useMicrosoftOAuth();
+  const browser = useBrowserAuthorization();
 
   const providerId = ref<ProviderId | null>(null);
   const serverProfileId = ref<string | null>(null);
@@ -61,7 +61,7 @@ export function useAccountSetup() {
   /** 收信已接入，但发信没有验证通过的原因 */
   const outgoingFailure = shallowRef<FailureInfo | null>(null);
   let setupId = '';
-  let grant: MicrosoftGrant | null = null;
+  let grant: AuthorizationGrant | null = null;
 
   const provider = computed(() => (providerId.value ? getProvider(providerId.value) : null));
   const serverProfile = computed(() => provider.value?.serverProfiles.find(({ id }) => id === serverProfileId.value) ?? null);
@@ -229,7 +229,7 @@ export function useAccountSetup() {
       return { kind: 'password', password: form.password };
     }
     // 发信验证失败后重试时，沿用刚才的授权，不必再登录一次
-    grant ??= await oauth.authorize({ purpose: 'mail', emailHint: form.email.trim(), accountId: null });
+    grant ??= await browser.authorize(() => accountApi.startMicrosoftOAuth({ purpose: 'mail', emailHint: form.email.trim(), accountId: null }));
     if (!grant?.grantId) {
       return null;
     }
@@ -279,22 +279,6 @@ export function useAccountSetup() {
     }
   }
 
-  /** 微软停用 SMTP 的账户，追加一次授权后改用 Graph 发信 */
-  async function authorizeGraphSending(): Promise<void> {
-    if (!createdAccount.value) {
-      return;
-    }
-    failure.value = null;
-    try {
-      const result = await oauth.authorize({ purpose: 'graph-send', emailHint: createdAccount.value.email, accountId: createdAccount.value.id });
-      if (result) {
-        outgoingFailure.value = null;
-      }
-    } catch (error) {
-      failure.value = describeFailure(error);
-    }
-  }
-
   function startAnother(): void {
     createdAccount.value = null;
     discovery.value = null;
@@ -330,7 +314,7 @@ export function useAccountSetup() {
     isOAuth,
     isMicrosoftConfigured,
     isProxyConfigured,
-    isWaitingForBrowser: oauth.isWaiting,
+    isWaitingForBrowser: browser.isWaiting,
     consoleUrl,
     phase,
     steps,
@@ -345,8 +329,7 @@ export function useAccountSetup() {
     selectServerProfile,
     editServers,
     submit,
-    cancelAuthorization: oauth.cancel,
-    authorizeGraphSending,
+    cancelAuthorization: browser.cancel,
     startAnother,
   });
 }

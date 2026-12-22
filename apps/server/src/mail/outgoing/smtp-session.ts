@@ -1,10 +1,10 @@
 import SMTPConnection, { type SMTPConnectionAuth, type SMTPConnectionSendInfo } from 'nodemailer/lib/smtp-connection';
 import XOAuth2 from 'nodemailer/lib/xoauth2';
 import { MAIL_POLICY } from '../../config/mail-policy.ts';
+import { openProxySocket } from '../../network/proxy-socket.ts';
 import { AppError } from '../../utils/app-error.ts';
 import type { MailConnectionOptions } from '../mail-connection.ts';
 import { isConnectivityFailure, mapMailError } from '../mail-error-mapper.ts';
-import { openProxySocket } from '../proxy-socket.ts';
 
 /** 不在 EHLO 中暴露本机主机名，否则会被写进收件人看到的邮件头 */
 const CLIENT_NAME = '[127.0.0.1]';

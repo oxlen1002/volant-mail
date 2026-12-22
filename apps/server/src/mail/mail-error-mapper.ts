@@ -188,11 +188,27 @@ const CONNECTIVITY_CODES: ReadonlySet<ErrorCode> = new Set([
   'MAIL_NETWORK_UNREACHABLE',
   'MAIL_CONNECTION_TIMEOUT',
   'MAIL_TLS_FAILED',
+  'MAIL_SMTP_BLOCKED',
 ]);
 
 /** 换一个端口或稍后重试可能恢复的错误 */
 export function isConnectivityFailure(error: AppError): boolean {
   return CONNECTIVITY_CODES.has(error.code);
+}
+
+/** 域名查不到说明地址有误或断网，与端口是否放行无关 */
+const NAME_LOOKUP_CODES = new Set(['ENOTFOUND', 'EAI_AGAIN', 'EAI_FAIL', 'EDNS']);
+
+/**
+ * 收信服务器此刻连得上、发信服务器却连不上时，换成更准确的说法。
+ * 不少代理节点与公司网络只封禁发信端口，此时笼统地提示“检查网络”会把用户引向错误的方向。
+ */
+export function explainBlockedSmtp(failure: AppError): AppError {
+  const cause = failure.cause as MailProtocolError | undefined;
+  if (!isConnectivityFailure(failure) || NAME_LOOKUP_CODES.has(toText(cause?.code))) {
+    return failure;
+  }
+  return new AppError('MAIL_SMTP_BLOCKED', { detail: failure.detail, cause: failure });
 }
 
 /** 内容取到一半断开，换一条连接接着取可能恢复 */

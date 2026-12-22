@@ -11,6 +11,8 @@ const ADVICE: Partial<Record<DisplayFailure['code'], string>> = {
   MAIL_SERVICE_DISABLED: '到网页版的设置里开启 IMAP/SMTP 服务，然后再试一次。',
   MAIL_TLS_FAILED: '检查端口与加密方式是否匹配：993、465 对应 SSL/TLS，587 对应 STARTTLS。',
   MAIL_RATE_LIMITED: '短时间内尝试的次数太多，等几分钟再试。',
+  MAIL_SMTP_BLOCKED: '换一个网络，或在代理软件里让发信服务器走别的节点，再试一次。',
+  MAIL_API_DISABLED: '授权已经保存，不用重来。在启用页面点“启用”，等一两分钟后重新检测。',
   SERVER_ENDPOINT_REQUIRED: '在“服务器设置”里填写 IMAP 与 SMTP 地址。',
 };
 const PROXY_ADVICE = '如果这个邮箱在当前网络下需要代理，请在“服务器设置”里打开“通过代理连接”。';

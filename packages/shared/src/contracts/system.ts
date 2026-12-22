@@ -17,5 +17,4 @@ export interface SystemInfoDto {
   cachedMessageCount: number;
   cachedBodyCount: number;
   keyStorage: 'system-keychain' | 'local-file';
-  oauthRedirectUri: string;
 }

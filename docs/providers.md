@@ -58,6 +58,8 @@ npm run probe:providers -- gmail qq --proxy=socks5://127.0.0.1:7890
 | Yandex Mail | 部分账户只认 @ 之前的用户名 | 同上 |
 | Outlook | 只接受 OAuth2，且只认主邮箱地址，不认别名 | 授权后以微软确认的地址登录 |
 | Outlook / Microsoft 365 | 可能单独关闭 SMTP 发信（错误 5.7.139） | 引导补充一次授权，改用 Microsoft Graph 发信 |
+| Gmail | 不少网络与代理放行收信，却拦截发信端口 465、587 | 确认收信服务器连得上之后，说明是发信端口被拦截，引导改用 Gmail 接口（HTTPS）发信 |
+| Gmail 接口 | 每个客户端必须使用自己登记的应用；个人模式的应用只有登记它的账户能授权 | 应用按账户分别保存；每次授权都核对登录的是不是同一个账户 |
 | Gmail、Outlook | 服务器自动把寄出的邮件存入“已发送” | 不再重复写入 |
 | 其余各家 | 是否自动存档取决于用户在网页版的设置 | 先等服务器自己存，确实没有再补写 |
 | 飞书 | 只声明了最基本的扩展 | 按标准能力工作，不依赖 CONDSTORE 等扩展 |
@@ -72,7 +74,9 @@ npm run probe:providers -- gmail qq --proxy=socks5://127.0.0.1:7890
 | 邮箱地址或授权码不正确 | 填了网页登录密码；或授权码已被重置。绝大多数服务商需要另外生成授权码 |
 | 邮箱后台还没有开启 IMAP/SMTP 服务 | 在网页版打开开关；企业邮箱可能需要管理员先允许 |
 | 连接不上邮件服务器 | 所在网络封禁了邮件端口，或该服务商需要代理 |
+| 收信正常，但连不上发信服务器 | 当前网络或代理拦截了发信端口。换一条线路；Gmail 与 Outlook 也可以在“设置 → 账户 → 发信方式”改用 HTTPS 发信 |
 | 微软关闭了这个邮箱的 SMTP 发信权限 | 按提示补充授权，改用 Graph 发信 |
+| 这个 Google 项目还没有启用 Gmail API | 点“打开启用页面”，启用后等一两分钟，再点“重新检测” |
 
 发信端口不通时可以选择“先只收信”，换到其他网络后会自动恢复。
 
@@ -93,7 +97,11 @@ npm run probe:providers -- gmail qq --proxy=socks5://127.0.0.1:7890
 [5.7.139 的讨论](https://learn.microsoft.com/en-us/answers/questions/5986434/exchange-online-outlook-com-smtp-oauth2-xoauth2-se)
 
 **Google**
-[应用专用密码](https://support.google.com/accounts/answer/185833?hl=zh-Hans)
+[应用专用密码](https://support.google.com/accounts/answer/185833?hl=zh-Hans) ·
+[个人模式的应用](https://support.google.com/cloud/answer/15544987?hl=en) ·
+[桌面应用的授权流程](https://developers.google.com/identity/protocols/oauth2/native-app) ·
+[通过 Gmail 接口上传邮件](https://developers.google.com/workspace/gmail/api/guides/uploads) ·
+[客户端的有效期](https://support.google.com/cloud/answer/15549257?hl=en)
 
 **腾讯**
 [QQ 邮箱授权码](https://help.mail.qq.com/detail/0/1087) ·

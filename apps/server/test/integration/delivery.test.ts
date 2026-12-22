@@ -165,7 +165,7 @@ describe('写信与发送', () => {
       'draft.updated',
       ({ draft }) => draft.id === retried.id && draft.status === 'queued' && draft.failure !== null,
     );
-    assert.equal(waiting.draft.failure?.code, 'MAIL_NETWORK_UNREACHABLE');
+    assert.equal(waiting.draft.failure?.code, 'MAIL_SMTP_BLOCKED');
     assert.ok((waiting.draft.sendAt ?? 0) > Date.now());
 
     sandbox.smtpFault = { stage: 'data', code: 0, message: '', shouldDisconnect: true };

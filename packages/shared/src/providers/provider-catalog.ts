@@ -78,7 +78,7 @@ export const PROVIDER_CATALOG: readonly ProviderDefinition[] = [
       `打开“应用专用密码”页面，新建一个名为“${PRODUCT_NAME}”的密码`,
       '复制 16 位密码粘贴到这里，空格会自动去除',
     ],
-    notice: '中国大陆网络通常需要代理，可在设置中填写代理地址。',
+    notice: '中国大陆网络通常需要代理。有的代理节点只放行收信，接入后可以改用 HTTPS 发信。',
     serverProfiles: [
       profile(
         'default',
@@ -90,6 +90,7 @@ export const PROVIDER_CATALOG: readonly ProviderDefinition[] = [
         },
       ),
     ],
+    webSendChannel: 'gmail-api',
     traits: { ...STANDARD_TRAITS, savesSentCopy: true },
   },
   {
@@ -119,6 +120,7 @@ export const PROVIDER_CATALOG: readonly ProviderDefinition[] = [
         { domains: ['qq.com', 'foxmail.com', 'vip.qq.com'] },
       ),
     ],
+    webSendChannel: null,
     traits: STANDARD_TRAITS,
   },
   {
@@ -155,6 +157,7 @@ export const PROVIDER_CATALOG: readonly ProviderDefinition[] = [
         { domains: ['vip.163.com'], consoleUrl: 'https://vip.163.com/' },
       ),
     ],
+    webSendChannel: null,
     traits: NETEASE_TRAITS,
   },
   {
@@ -185,6 +188,7 @@ export const PROVIDER_CATALOG: readonly ProviderDefinition[] = [
         { domains: ['vip.126.com'], consoleUrl: 'https://vip.126.com/' },
       ),
     ],
+    webSendChannel: null,
     traits: NETEASE_TRAITS,
   },
   {
@@ -213,6 +217,7 @@ export const PROVIDER_CATALOG: readonly ProviderDefinition[] = [
         { domains: ['icloud.com', 'me.com', 'mac.com'], mxSuffixes: ['mail.icloud.com'] },
       ),
     ],
+    webSendChannel: null,
     // Apple 要求 IMAP 优先使用 @ 之前的部分，SMTP 使用完整地址
     traits: { ...STANDARD_TRAITS, imapUsernameFormats: ['local-part', 'full-address'] },
   },
@@ -252,6 +257,7 @@ export const PROVIDER_CATALOG: readonly ProviderDefinition[] = [
         },
       ),
     ],
+    webSendChannel: 'graph',
     traits: { ...STANDARD_TRAITS, savesSentCopy: true },
   },
   {
@@ -280,6 +286,7 @@ export const PROVIDER_CATALOG: readonly ProviderDefinition[] = [
         { domains: ['fastmail.com', 'fastmail.fm', 'fastmail.cn'], mxSuffixes: ['messagingengine.com'] },
       ),
     ],
+    webSendChannel: null,
     traits: STANDARD_TRAITS,
   },
   {
@@ -311,6 +318,7 @@ export const PROVIDER_CATALOG: readonly ProviderDefinition[] = [
         },
       ),
     ],
+    webSendChannel: null,
     traits: STANDARD_TRAITS,
   },
   {
@@ -342,6 +350,7 @@ export const PROVIDER_CATALOG: readonly ProviderDefinition[] = [
         },
       ),
     ],
+    webSendChannel: null,
     traits: { ...STANDARD_TRAITS, imapUsernameFormats: ['full-address', 'local-part'] },
   },
   {
@@ -374,6 +383,7 @@ export const PROVIDER_CATALOG: readonly ProviderDefinition[] = [
         smtp: [tls('hwsmtp.exmail.qq.com', 465)],
       }),
     ],
+    webSendChannel: null,
     traits: STANDARD_TRAITS,
   },
   {
@@ -414,6 +424,7 @@ export const PROVIDER_CATALOG: readonly ProviderDefinition[] = [
         { domains: ['aliyun.com'], consoleUrl: 'https://mail.aliyun.com/' },
       ),
     ],
+    webSendChannel: null,
     traits: STANDARD_TRAITS,
   },
   {
@@ -448,6 +459,7 @@ export const PROVIDER_CATALOG: readonly ProviderDefinition[] = [
         { mxSuffixes: ['larksuite.com'] },
       ),
     ],
+    webSendChannel: null,
     traits: STANDARD_TRAITS,
   },
   {
@@ -504,6 +516,7 @@ export const PROVIDER_CATALOG: readonly ProviderDefinition[] = [
         },
       ),
     ],
+    webSendChannel: null,
     traits: STANDARD_TRAITS,
   },
   {
@@ -525,6 +538,7 @@ export const PROVIDER_CATALOG: readonly ProviderDefinition[] = [
     ],
     notice: null,
     serverProfiles: [],
+    webSendChannel: null,
     traits: STANDARD_TRAITS,
   },
 ];

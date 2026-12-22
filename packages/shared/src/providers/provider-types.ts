@@ -21,6 +21,9 @@ export type ProviderCategory = 'personal' | 'business';
 
 export type AuthMethod = 'password' | 'oauth2';
 
+/** 走 HTTPS 的发信接口：graph 属于微软，gmail-api 属于 Google。供 SMTP 被停用或被网络拦截时使用 */
+export type WebSendChannel = 'graph' | 'gmail-api';
+
 /** none 只允许用于本机回环地址，由后端强制校验 */
 export type ConnectionSecurity = 'tls' | 'starttls' | 'none';
 
@@ -82,5 +85,7 @@ export interface ProviderDefinition {
   /** 前置条件，例如需要管理员开启 */
   notice: string | null;
   serverProfiles: ServerProfile[];
+  /** SMTP 不可用时可以改走的 HTTPS 发信接口；为空表示这家没有提供 */
+  webSendChannel: WebSendChannel | null;
   traits: ProviderTraits;
 }

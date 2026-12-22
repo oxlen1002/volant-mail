@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { createServer, type Server } from 'node:http';
 import { type AddressInfo, connect, type Socket } from 'node:net';
 import { after, before, describe, it } from 'node:test';
-import { createServiceFetch } from '../../src/ai/service-fetch.ts';
+import { createServiceFetch } from '../../src/network/service-fetch.ts';
 
 /** 被访问的服务：原样返回收到的内容 */
 let service: Server;
@@ -52,8 +52,8 @@ after(() => {
 });
 
 for (const isProxied of [false, true]) {
-  describe(isProxied ? '经代理访问 AI 服务' : '直接访问 AI 服务', () => {
-    const openFetch = () => createServiceFetch(isProxied ? `http://127.0.0.1:${getPort(proxy)}` : null);
+  describe(isProxied ? '经代理访问外部服务' : '直接访问外部服务', () => {
+    const openFetch = () => createServiceFetch({ proxyUrl: isProxied ? `http://127.0.0.1:${getPort(proxy)}` : null, connectTimeoutMs: 5_000 });
     const getUrl = (path: string): string => `http://127.0.0.1:${getPort(service)}${path}`;
 
     it('完整传递请求与响应', async () => {

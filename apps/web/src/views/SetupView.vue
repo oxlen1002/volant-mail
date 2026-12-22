@@ -129,7 +129,7 @@ function openInbox(): void {
               <SetupEnvelope ref="envelope" :setup="setup" @submit="setup.submit()" />
 
               <Transition name="insert" mode="out-in">
-                <SetupCompletion v-if="setup.phase === 'completed'" class="insert" :setup="setup" @open-inbox="openInbox" />
+                <SetupCompletion v-if="setup.phase === 'completed' && setup.createdAccount" class="insert" :setup="setup" :account="setup.createdAccount" @open-inbox="openInbox" />
                 <div v-else-if="setup.provider" :key="setup.provider.id" class="insert">
                   <ServerSettings
                     v-if="setup.isServerPanelOpen"

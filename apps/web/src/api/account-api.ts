@@ -2,9 +2,12 @@ import type {
   AccountDto,
   CreateAccountBody,
   OAuthStartDto,
+  OutgoingChannel,
   ProviderDiscoveryDto,
-  StartOAuthBody,
+  StartGoogleOAuthBody,
+  StartMicrosoftOAuthBody,
   UpdateAccountBody,
+  WebSendAuthorizationDto,
 } from '@volant/shared/contracts';
 import { httpClient } from './http-client.ts';
 
@@ -16,5 +19,8 @@ export const accountApi = {
   updateCredential: (accountId: string, password: string) => httpClient.put(`/accounts/${accountId}/credential`, { password }),
   remove: (accountId: string) => httpClient.delete(`/accounts/${accountId}`),
   synchronize: (accountId: string) => httpClient.post(`/accounts/${accountId}/sync`),
-  startMicrosoftOAuth: (body: StartOAuthBody) => httpClient.post<OAuthStartDto>('/oauth/microsoft/start', body),
+  getWebSendAuthorization: (accountId: string) => httpClient.get<WebSendAuthorizationDto>(`/accounts/${accountId}/web-send-authorization`),
+  selectOutgoingChannel: (accountId: string, channel: OutgoingChannel) => httpClient.put<AccountDto>(`/accounts/${accountId}/outgoing-channel`, { channel }),
+  startMicrosoftOAuth: (body: StartMicrosoftOAuthBody) => httpClient.post<OAuthStartDto>('/oauth/microsoft/start', body),
+  startGoogleOAuth: (body: StartGoogleOAuthBody) => httpClient.post<OAuthStartDto>('/oauth/google/start', body),
 };

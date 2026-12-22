@@ -18,6 +18,12 @@ export interface MicrosoftEndpoints {
   graphSendMailUrl: string;
 }
 
+export interface GoogleEndpoints {
+  authorizeUrl: string;
+  tokenUrl: string;
+  gmailSendUrl: string;
+}
+
 export interface AppConfig {
   host: string;
   port: number;
@@ -30,6 +36,7 @@ export interface AppConfig {
   /** 开发模式下由 Vite 提供页面，需要额外信任它的来源 */
   webDevServerPort: number | null;
   microsoft: MicrosoftEndpoints;
+  google: GoogleEndpoints;
   /** 发信后分几次检查服务器是否已自动存档；作为配置注入，便于自动化测试缩短等待 */
   sentCopyCheckDelaysMs: readonly number[];
 }
@@ -68,6 +75,11 @@ export function loadAppConfig(
       authorizeUrl: `${microsoftAuthority}/oauth2/v2.0/authorize`,
       tokenUrl: `${microsoftAuthority}/oauth2/v2.0/token`,
       graphSendMailUrl: environment.VOLANT_MICROSOFT_GRAPH_SEND_URL ?? 'https://graph.microsoft.com/v1.0/me/sendMail',
+    },
+    google: {
+      authorizeUrl: 'https://accounts.google.com/o/oauth2/v2/auth',
+      tokenUrl: 'https://oauth2.googleapis.com/token',
+      gmailSendUrl: 'https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=media',
     },
     sentCopyCheckDelaysMs: MAIL_POLICY.delivery.sentCopyCheckDelaysMs,
   };

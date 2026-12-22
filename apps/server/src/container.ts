@@ -15,7 +15,8 @@ import { PreferenceRepository } from './database/repositories/preference-reposit
 import { EventBus } from './events/event-bus.ts';
 import { ProviderDiscovery } from './mail/discovery/provider-discovery.ts';
 import { FolderSynchronizer } from './mail/imap/folder-synchronizer.ts';
-import { MicrosoftOAuthClient } from './mail/oauth/microsoft-oauth-client.ts';
+import { OAuthClient } from './mail/oauth/oauth-client.ts';
+import { createOAuthPermissions } from './mail/oauth/oauth-permissions.ts';
 import { CredentialVault } from './security/credential-vault.ts';
 import type { MasterKey } from './security/master-key-store.ts';
 import { DATA_LAYOUT } from './storage/data-layout.ts';
@@ -34,6 +35,7 @@ import { MessageContentService } from './services/message-content-service.ts';
 import { MessageService } from './services/message-service.ts';
 import { OAuthService } from './services/oauth-service.ts';
 import { OperationService } from './services/operation-service.ts';
+import { OutgoingChannelService } from './services/outgoing-channel-service.ts';
 import { PreferenceService } from './services/preference-service.ts';
 import { SearchService } from './services/search-service.ts';
 import { SentArchiveService } from './services/sent-archive-service.ts';
@@ -70,12 +72,18 @@ export function createContainer({ config, logger, masterKey, getPort }: Containe
   const aiResults = new AiResultRepository(database);
   const preferences = new PreferenceService(new PreferenceRepository(database));
 
-  // Microsoft 只识别 localhost 形式的回环回调地址
-  const getOAuthRedirectUri = (): string => `http://localhost:${getPort()}${OAUTH_CALLBACK_PATH}`;
-  const oauthClient = new MicrosoftOAuthClient(config.microsoft);
+  const getOAuthRedirectUri = (host: string): string => `http://${host}:${getPort()}${OAUTH_CALLBACK_PATH}`;
+  const oauthClient = new OAuthClient(createOAuthPermissions(config));
   const vault = new CredentialVault(masterKey.key);
   const credentialService = new CredentialService({ accounts, vault, oauthClient, preferences });
   const statusService = new AccountStatusService({ accounts, events });
+  const channelService = new OutgoingChannelService({
+    accounts,
+    credentialService,
+    statusService,
+    graphSendUrl: config.microsoft.graphSendMailUrl,
+    gmailSendUrl: config.google.gmailSendUrl,
+  });
 
   const synchronizer = new FolderSynchronizer({ folders, messages, operations });
   const contentService = new MessageContentService({ messages, events });
@@ -137,20 +145,19 @@ export function createContainer({ config, logger, masterKey, getPort }: Containe
     drafts,
     messages,
     draftService,
-    credentialService,
+    channelService,
     operationService,
     sentArchive,
     preferences,
     events,
     logger,
-    graphSendMailUrl: config.microsoft.graphSendMailUrl,
   });
 
   const oauthService = new OAuthService({
     accounts,
     oauthClient,
     credentialService,
-    statusService,
+    channelService,
     preferences,
     coordinator,
     events,
@@ -185,7 +192,6 @@ export function createContainer({ config, logger, masterKey, getPort }: Containe
     dataDir: config.dataDir,
     databasePath,
     keyStorage: masterKey.storage,
-    getOAuthRedirectUri,
   });
 
   return {
@@ -197,6 +203,7 @@ export function createContainer({ config, logger, masterKey, getPort }: Containe
     accountService,
     aiConnectionService,
     attachmentService,
+    channelService,
     contactService: new ContactService(contacts),
     coordinator,
     deliveryService,

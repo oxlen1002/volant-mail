@@ -35,6 +35,8 @@ export const ERROR_DEFINITIONS = {
   MAIL_NETWORK_UNREACHABLE: { httpStatus: 502, message: '连接不上邮件服务器，请检查网络或代理' },
   MAIL_CONNECTION_TIMEOUT: { httpStatus: 504, message: '邮件服务器响应超时' },
   MAIL_TLS_FAILED: { httpStatus: 502, message: '无法与邮件服务器建立加密连接' },
+  MAIL_SMTP_BLOCKED: { httpStatus: 502, message: '收信正常，但连不上发信服务器，多半是当前网络或代理拦截了发信端口' },
+  MAIL_API_DISABLED: { httpStatus: 409, message: '这个 Google 项目还没有启用 Gmail API' },
   MAIL_RATE_LIMITED: { httpStatus: 429, message: '邮件服务器限制了请求频率，稍后会自动重试' },
   MAIL_RECIPIENT_REJECTED: { httpStatus: 422, message: '收件人地址被服务器拒收' },
   MAIL_MESSAGE_REJECTED: { httpStatus: 422, message: '邮件被服务器拒收' },
@@ -42,9 +44,9 @@ export const ERROR_DEFINITIONS = {
   MAIL_SERVER_ERROR: { httpStatus: 502, message: '邮件服务器返回了错误' },
   DELIVERY_UNCERTAIN: { httpStatus: 409, message: '发送过程被中断，请先到“已发送”确认是否寄出' },
 
-  OAUTH_CLIENT_MISSING: { httpStatus: 409, message: '还没有配置 Microsoft 应用 ID' },
-  OAUTH_AUTHORIZATION_FAILED: { httpStatus: 422, message: 'Microsoft 授权没有完成' },
-  OAUTH_GRANT_EXPIRED: { httpStatus: 410, message: '授权已过期，请重新登录 Microsoft' },
+  OAUTH_CLIENT_MISSING: { httpStatus: 409, message: '还没有填写授权登录需要的应用 ID' },
+  OAUTH_AUTHORIZATION_FAILED: { httpStatus: 422, message: '授权没有完成' },
+  OAUTH_GRANT_EXPIRED: { httpStatus: 410, message: '授权已过期，请重新授权' },
 
   AI_NOT_CONFIGURED: { httpStatus: 409, message: '还没有连接 AI 服务' },
   AI_ENDPOINT_INVALID: { httpStatus: 422, message: '接口地址无效。公网地址必须以 https:// 开头，http:// 只能用于本机' },

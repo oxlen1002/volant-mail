@@ -1,5 +1,5 @@
 import type { AddressInfo } from 'node:net';
-import imapkit, { type Control, type IMAPServer, type ScriptRule } from 'imapkit';
+import imapkit, { type Control, type IMAPServer, type IMAPServerOptions, type ScriptRule } from 'imapkit';
 import { SMTPServer, type SMTPServerAuthentication, type SMTPServerSession } from 'smtp-server';
 import { FOLDER_LAYOUTS, type FolderLayoutName } from './folder-layout.ts';
 
@@ -26,6 +26,8 @@ export interface MailSandboxOptions {
   requiresIdAfterLogin?: boolean;
   /** 在模拟的 Microsoft 登录服务里注册这个应用，授权请求会自动通过 */
   microsoftClientId?: string;
+  /** 模拟 Google 登录与 Gmail 接口，并注册这个应用；授权请求会自动通过 */
+  googleApplication?: { clientId: string; clientSecret: string };
   /** 访问令牌有效期（秒）；设得很短可以检验自动续期 */
   accessTokenTtl?: number;
 }
@@ -48,8 +50,9 @@ const LOOPBACK_HOST = '127.0.0.1';
 const OUTLOOK_MAIL_SCOPE = 'https://outlook.office.com/IMAP.AccessAsUser.All';
 /** 与真实服务器一样，投递到不存在的本地用户会在 RCPT 阶段被拒收 */
 const UNKNOWN_RECIPIENT_PREFIX = 'unknown@';
-/** 本机回调地址按规范忽略端口，因此这里不写端口 */
-const OAUTH_REDIRECT_URI = 'http://localhost/oauth/callback';
+/** 本机回调地址按规范忽略端口，因此这里不写端口；主机名必须与登记的一致 */
+const MICROSOFT_REDIRECT_URI = 'http://localhost/oauth/callback';
+const GOOGLE_REDIRECT_URI = 'http://127.0.0.1/oauth/callback';
 
 class SmtpReplyError extends Error {
   readonly responseCode: number;
@@ -84,6 +87,29 @@ function createUnsafeLoginRules(): ScriptRule[] {
   ];
 }
 
+/** 模拟的登录服务。Google 与微软换发刷新令牌的规则不同，注册了 Google 应用时按 Google 的来 */
+function createOAuthOptions({ oauthPort, accessTokenTtl, microsoftClientId, googleApplication }: MailSandboxOptions): IMAPServerOptions['oauth'] {
+  const clients = {
+    ...(microsoftClientId ? { [microsoftClientId]: { redirectUris: [MICROSOFT_REDIRECT_URI], consent: 'approve' as const } } : {}),
+    ...(googleApplication
+      ? { [googleApplication.clientId]: { secret: googleApplication.clientSecret, redirectUris: [GOOGLE_REDIRECT_URI], consent: 'approve' as const } }
+      : {}),
+  };
+  return {
+    port: oauthPort ?? 0,
+    host: LOOPBACK_HOST,
+    microsoft: true,
+    mailScope: OUTLOOK_MAIL_SCOPE,
+    ...(googleApplication
+      ? // 只在首次授权时给出刷新令牌，续期不再更换
+        { google: true, refreshTokens: 'always' as const }
+      : // 每次续期都会换发新的刷新令牌，重复使用旧令牌会让整个授权失效
+        { rotateRefreshTokens: true }),
+    ...(accessTokenTtl ? { accessTokenTtl } : {}),
+    ...(Object.keys(clients).length > 0 ? { clients } : {}),
+  };
+}
+
 async function readStream(stream: AsyncIterable<Buffer>): Promise<Buffer> {
   const chunks: Buffer[] = [];
   for await (const streamChunk of stream) {
@@ -93,7 +119,7 @@ async function readStream(stream: AsyncIterable<Buffer>): Promise<Buffer> {
 }
 
 /**
- * 跑在本机回环地址上的一整套邮件服务：IMAP、SMTP、微软登录与 Graph 发信。
+ * 跑在本机回环地址上的一整套邮件服务：IMAP、SMTP、微软与 Google 的登录和发信接口。
  * 自动化测试和离线体验共用它，任何数据都不会离开这台电脑。
  */
 export class MailSandbox {
@@ -119,18 +145,7 @@ export class MailSandbox {
           { password: user.password, displayName: user.displayName, storage: FOLDER_LAYOUTS[user.layout ?? 'standard'] },
         ]),
       ),
-      oauth: {
-        port: options.oauthPort ?? 0,
-        host: LOOPBACK_HOST,
-        microsoft: true,
-        mailScope: OUTLOOK_MAIL_SCOPE,
-        // 微软每次续期都会换发新的刷新令牌，重复使用旧令牌会让整个授权失效
-        rotateRefreshTokens: true,
-        ...(options.accessTokenTtl ? { accessTokenTtl: options.accessTokenTtl } : {}),
-        ...(options.microsoftClientId
-          ? { clients: { [options.microsoftClientId]: { redirectUris: [OAUTH_REDIRECT_URI], consent: 'approve' } } }
-          : {}),
-      },
+      oauth: createOAuthOptions(options),
     });
     this.#smtpServer = this.#createSmtpServer();
   }

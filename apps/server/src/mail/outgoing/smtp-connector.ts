@@ -22,15 +22,18 @@ export async function connectSmtp(
   candidates: ServerEndpoint[],
 ): Promise<ConnectedSmtp> {
   let lastFailure = new AppError('SERVER_ENDPOINT_REQUIRED');
+  const attempts: string[] = [];
   for (const endpoint of candidates) {
     try {
       return { session: await SmtpSession.open({ ...options, endpoint }), endpoint };
     } catch (error) {
       lastFailure = mapMailError(error);
       if (!isConnectivityFailure(lastFailure)) {
-        break;
+        throw lastFailure;
       }
+      attempts.push(`${endpoint.host}:${endpoint.port} ${lastFailure.detail ?? lastFailure.message}`);
     }
   }
-  throw lastFailure;
+  // 逐个列出试过的端口，用户据此可以判断是某个端口被封，还是整台服务器都不通
+  throw new AppError(lastFailure.code, { detail: attempts.join('；') || null, cause: lastFailure.cause });
 }

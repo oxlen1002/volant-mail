@@ -16,18 +16,23 @@ function createProxyError(message: string): Error {
 }
 
 async function openSocksSocket(proxy: URL, target: ProxyTarget, timeoutMs: number): Promise<Socket> {
-  const { socket } = await SocksClient.createConnection({
-    command: 'connect',
-    destination: target,
-    timeout: timeoutMs,
-    proxy: {
-      host: proxy.hostname,
-      port: Number(proxy.port) || DEFAULT_SOCKS_PORT,
-      type: proxy.protocol.startsWith('socks4') ? 4 : 5,
-      ...(proxy.username ? { userId: decodeURIComponent(proxy.username), password: decodeURIComponent(proxy.password) } : {}),
-    },
-  });
-  return socket;
+  try {
+    const { socket } = await SocksClient.createConnection({
+      command: 'connect',
+      destination: target,
+      timeout: timeoutMs,
+      proxy: {
+        host: proxy.hostname,
+        port: Number(proxy.port) || DEFAULT_SOCKS_PORT,
+        type: proxy.protocol.startsWith('socks4') ? 4 : 5,
+        ...(proxy.username ? { userId: decodeURIComponent(proxy.username), password: decodeURIComponent(proxy.password) } : {}),
+      },
+    });
+    return socket;
+  } catch (error) {
+    // 库抛出的错误没有错误码，上层无法识别这是网络不通
+    throw createProxyError(`代理没有连上目标服务器（${error instanceof Error ? error.message : String(error)}）`);
+  }
 }
 
 function openHttpTunnel(proxy: URL, target: ProxyTarget, timeoutMs: number): Promise<Socket> {
@@ -61,7 +66,7 @@ function openHttpTunnel(proxy: URL, target: ProxyTarget, timeoutMs: number): Pro
   });
 }
 
-/** 通过用户配置的代理连到邮件服务器；目标域名交给代理解析，避免本地 DNS 污染 */
+/** 通过用户配置的代理连到目标服务器；目标域名交给代理解析，避免本地 DNS 污染 */
 export function openProxySocket(proxyUrl: string, target: ProxyTarget, timeoutMs: number): Promise<Socket> {
   const proxy = new URL(proxyUrl);
   return proxy.protocol.startsWith('socks')

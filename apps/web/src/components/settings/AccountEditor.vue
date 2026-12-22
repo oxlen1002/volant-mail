@@ -4,7 +4,7 @@ import { getProvider } from '@volant/shared/providers';
 import { computed, ref, watch } from 'vue';
 import { accountApi } from '../../api/account-api.ts';
 import { describeFailure, type DisplayFailure } from '../../api/http-client.ts';
-import { useMicrosoftOAuth } from '../../composables/use-microsoft-oauth.ts';
+import { useBrowserAuthorization } from '../../composables/use-browser-authorization.ts';
 import { useAccountStore } from '../../stores/account-store.ts';
 import { useConfirmStore } from '../../stores/confirm-store.ts';
 import { usePreferenceStore } from '../../stores/preference-store.ts';
@@ -17,18 +17,19 @@ import BaseSwitch from '../base/BaseSwitch.vue';
 import BaseTextField from '../base/BaseTextField.vue';
 import ServerSettings from '../setup/ServerSettings.vue';
 import SetupFailure from '../setup/SetupFailure.vue';
+import OutgoingChannelSetting from './OutgoingChannelSetting.vue';
 import SettingRow from './SettingRow.vue';
 import SignatureEditor from './SignatureEditor.vue';
 
 const { account } = defineProps<{ account: AccountDto }>();
 
-type Task = 'name' | 'signature' | 'credential' | 'servers' | 'proxy' | 'graph' | 'remove';
+type Task = 'name' | 'signature' | 'credential' | 'servers' | 'proxy' | 'remove';
 
 const accounts = useAccountStore();
 const confirmations = useConfirmStore();
 const preferences = usePreferenceStore();
 const toasts = useToastStore();
-const oauth = useMicrosoftOAuth();
+const browser = useBrowserAuthorization();
 
 const provider = computed(() => getProvider(account.providerId));
 const isOAuth = computed(() => account.authMethod === 'oauth2');
@@ -90,11 +91,9 @@ function saveCredential(): void {
 }
 
 function signInAgain(): void {
-  void perform('credential', 'Microsoft 登录已更新', () => oauth.authorize({ purpose: 'mail', emailHint: account.email, accountId: account.id }));
-}
-
-function authorizeGraph(): void {
-  void perform('graph', '以后通过 Microsoft Graph 发信', () => oauth.authorize({ purpose: 'graph-send', emailHint: account.email, accountId: account.id }));
+  void perform('credential', 'Microsoft 登录已更新', () =>
+    browser.authorize(() => accountApi.startMicrosoftOAuth({ purpose: 'mail', emailHint: account.email, accountId: account.id })),
+  );
 }
 
 function saveServers(): void {
@@ -148,13 +147,7 @@ async function removeAccount(): Promise<void> {
       <SettingRow label="Microsoft 登录" description="登录失效或更换应用 ID 之后，在浏览器里重新授权">
         <BaseButton size="small" :is-loading="runningTask === 'credential'" @click="signInAgain">重新登录</BaseButton>
       </SettingRow>
-      <SettingRow
-        label="发信通道"
-        :description="account.outgoingChannel === 'graph' ? '正通过 Microsoft Graph 发信' : '正通过 SMTP 发信；如果提示 SMTP 被停用，改用 Microsoft Graph'"
-      >
-        <BaseButton v-if="account.outgoingChannel === 'smtp'" size="small" :is-loading="runningTask === 'graph'" @click="authorizeGraph">改用 Graph</BaseButton>
-      </SettingRow>
-      <p v-if="oauth.isWaiting.value" class="waiting">请在浏览器里完成授权。<button type="button" @click="oauth.cancel()">取消</button></p>
+      <p v-if="browser.isWaiting.value" class="waiting">请在浏览器里完成授权。<button type="button" @click="browser.cancel()">取消</button></p>
     </template>
     <div v-else class="block">
       <p class="block-label">{{ credentialTitle }}</p>
@@ -172,7 +165,8 @@ async function removeAccount(): Promise<void> {
       </form>
       <button v-if="consoleUrl" class="console-link" type="button" @click="openExternalLink(consoleUrl)">{{ provider.consoleLabel }}</button>
     </div>
-    <SetupFailure v-if="getFailure('credential', 'graph')" :failure="getFailure('credential', 'graph')!" :is-proxy-configured="preferences.preferences.proxyUrl !== ''" />
+    <SetupFailure v-if="getFailure('credential')" :failure="getFailure('credential')!" :is-proxy-configured="preferences.preferences.proxyUrl !== ''" />
+    <OutgoingChannelSetting v-if="provider.webSendChannel" :account="account" />
 
     <SettingRow label="通过代理连接" :description="preferences.preferences.proxyUrl ? preferences.preferences.proxyUrl : '先到“网络”里填写代理地址'">
       <BaseSwitch v-model="useProxy" label="通过代理连接" :disabled="(!preferences.preferences.proxyUrl && !account.useProxy) || runningTask === 'proxy'" />
@@ -213,7 +207,8 @@ async function removeAccount(): Promise<void> {
   border-top: 1px solid var(--line-soft);
 }
 
-.block + .setting-row {
+.block + .setting-row,
+.outgoing + .setting-row {
   border-top: 1px solid var(--line-soft);
 }
 

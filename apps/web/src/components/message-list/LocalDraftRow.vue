@@ -3,6 +3,7 @@ import type { DraftDto } from '@volant/shared/contracts';
 import { computed } from 'vue';
 import type { IconName } from '../../constants/icons.ts';
 import { formatListTime } from '../../utils/date-format.ts';
+import { describeDeliveryDelay } from '../../utils/delivery-failure.ts';
 import { getShortName } from '../../utils/mail-address.ts';
 import BaseIcon from '../base/BaseIcon.vue';
 
@@ -21,7 +22,7 @@ const state = computed<{ icon: IconName; label: string; tone: string }>(() => {
       return { icon: 'warning', label: draft.failure?.message ?? '没有寄出', tone: 'is-danger' };
     case 'queued':
       return draft.failure
-        ? { icon: 'wifi-slash', label: '等待网络恢复后自动寄出', tone: 'is-waiting' }
+        ? { icon: 'wifi-slash', label: describeDeliveryDelay(draft.failure), tone: 'is-waiting' }
         : { icon: 'paper-plane-tilt', label: '即将寄出', tone: 'is-waiting' };
     case 'sending':
       return { icon: 'paper-plane-tilt', label: '正在寄出', tone: 'is-waiting' };

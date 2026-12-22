@@ -1,25 +1,24 @@
-import type { StartOAuthBody } from '@volant/shared/contracts';
+import type { OAuthStartDto } from '@volant/shared/contracts';
 import { onScopeDispose, ref, type Ref } from 'vue';
-import { accountApi } from '../api/account-api.ts';
 import { eventStream } from '../api/event-stream.ts';
 import { ApiError } from '../api/http-client.ts';
 import { systemApi } from '../api/system-api.ts';
 
-export interface MicrosoftGrant {
+export interface AuthorizationGrant {
   /** 新账户才有；已有账户由服务端直接更新凭据 */
   grantId: string | null;
   email: string | null;
 }
 
-interface MicrosoftOAuth {
+interface BrowserAuthorization {
   isWaiting: Readonly<Ref<boolean>>;
-  /** 用户放弃等待时返回 null */
-  authorize: (request: StartOAuthBody) => Promise<MicrosoftGrant | null>;
+  /** start 向后端申请授权地址。用户放弃等待时返回 null */
+  authorize: (start: () => Promise<OAuthStartDto>) => Promise<AuthorizationGrant | null>;
   cancel: () => void;
 }
 
-/** 在系统浏览器里登录 Microsoft，并等待本机服务收到授权结果 */
-export function useMicrosoftOAuth(): MicrosoftOAuth {
+/** 在系统浏览器里登录 Microsoft 或 Google，并等待本机服务收到授权结果 */
+export function useBrowserAuthorization(): BrowserAuthorization {
   const isWaiting = ref(false);
   let stopWaiting: (() => void) | null = null;
 
@@ -27,14 +26,14 @@ export function useMicrosoftOAuth(): MicrosoftOAuth {
     stopWaiting?.();
   }
 
-  async function authorize(request: StartOAuthBody): Promise<MicrosoftGrant | null> {
+  async function authorize(start: () => Promise<OAuthStartDto>): Promise<AuthorizationGrant | null> {
     cancel();
     isWaiting.value = true;
     let unsubscribe: () => void = () => undefined;
     try {
-      const { flowId, authorizationUrl } = await accountApi.startMicrosoftOAuth(request);
+      const { flowId, authorizationUrl } = await start();
       // 先订阅再打开浏览器：已登录的用户可能瞬间就完成授权
-      const outcome = new Promise<MicrosoftGrant | null>((resolve, reject) => {
+      const outcome = new Promise<AuthorizationGrant | null>((resolve, reject) => {
         stopWaiting = () => resolve(null);
         unsubscribe = eventStream.on('oauth.completed', (event) => {
           if (event.flowId !== flowId) {

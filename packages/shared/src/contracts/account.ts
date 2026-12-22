@@ -1,5 +1,5 @@
 import { Type, type Static } from 'typebox';
-import type { AuthMethod, ProviderId, ServerEndpoint } from '../providers/provider-types.ts';
+import type { AuthMethod, ProviderId, ServerEndpoint, WebSendChannel } from '../providers/provider-types.ts';
 import { PROVIDER_IDS } from '../providers/provider-types.ts';
 import type { FailureInfo } from './api-envelope.ts';
 import { LIMITS } from '../limits.ts';
@@ -69,13 +69,25 @@ export const UpdateAccountBodySchema = Type.Partial(
 );
 export type UpdateAccountBody = Static<typeof UpdateAccountBodySchema>;
 
-/** OAuth2 账户重新授权走 /api/oauth/microsoft/start，不经过这里 */
+/** 登录授权的账户重新授权走 /api/oauth/microsoft/start，不经过这里 */
 export const UpdateCredentialBodySchema = Type.Object({ password: PasswordSchema });
 export type UpdateCredentialBody = Static<typeof UpdateCredentialBodySchema>;
 
 export type AccountStatus = 'connecting' | 'syncing' | 'online' | 'offline' | 'auth-required';
 
-export type OutgoingChannel = 'smtp' | 'graph';
+export type OutgoingChannel = 'smtp' | WebSendChannel;
+
+export const SelectOutgoingChannelBodySchema = Type.Object({
+  channel: Type.Union([Type.Literal('smtp'), Type.Literal('graph'), Type.Literal('gmail-api')]),
+});
+export type SelectOutgoingChannelBody = Static<typeof SelectOutgoingChannelBodySchema>;
+
+/** HTTPS 发信通道的授权情况，只在用户打开发信设置时读取 */
+export interface WebSendAuthorizationDto {
+  isAuthorized: boolean;
+  /** 上次填写的 Google 应用；沿用它重新授权时不必再填 */
+  googleClientId: string | null;
+}
 
 export interface AccountDto {
   id: string;

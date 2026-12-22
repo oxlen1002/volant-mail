@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { ErrorCode } from '@volant/shared/errors';
-import { mapMailError } from '../../src/mail/mail-error-mapper.ts';
+import { explainBlockedSmtp, isConnectivityFailure, mapMailError } from '../../src/mail/mail-error-mapper.ts';
 
 /** 文案取自各服务商的真实回复 */
 const CASES: Array<{ name: string; error: Record<string, unknown>; expected: ErrorCode }> = [
@@ -45,5 +45,15 @@ describe('邮件错误归类', () => {
   it('多地址同时连接失败时取首个具体原因', () => {
     const aggregate = new AggregateError([Object.assign(new Error('refused'), { code: 'ECONNREFUSED' })]);
     assert.equal(mapMailError(aggregate).code, 'MAIL_NETWORK_UNREACHABLE');
+  });
+
+  it('收信正常而发信端口连不上时指出端口被拦截；域名有误或密码不对时维持原来的说法', () => {
+    const explain = (error: Record<string, unknown>): ErrorCode => explainBlockedSmtp(mapMailError(error)).code;
+    assert.equal(explain({ code: 'ECONNRESET', message: 'Client network socket disconnected before secure TLS connection was established' }), 'MAIL_SMTP_BLOCKED');
+    assert.equal(explain({ code: 'ETIMEDOUT' }), 'MAIL_SMTP_BLOCKED');
+    assert.equal(explain({ code: 'ENOTFOUND' }), 'MAIL_NETWORK_UNREACHABLE');
+    assert.equal(explain({ code: 'EAUTH', response: '535 authentication failed' }), 'MAIL_AUTH_FAILED');
+    // 网络恢复或换了代理节点之后，排队的邮件仍应自动寄出
+    assert.ok(isConnectivityFailure(explainBlockedSmtp(mapMailError({ code: 'ECONNRESET' }))));
   });
 });

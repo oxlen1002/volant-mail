@@ -36,7 +36,10 @@
 | PUT | `/accounts/:id/credential` | 更换授权码，验证通过才保存 |
 | POST | `/accounts/:id/sync` | 立即同步；离线时马上重连 |
 | DELETE | `/accounts/:id` | 移除账户，只删除本机数据 |
+| PUT | `/accounts/:id/outgoing-channel` | 更换发信方式，见下；确认新的方式可用才保存 |
+| GET | `/accounts/:id/web-send-authorization` | 是否已授权走 HTTPS 接口发信，以及登记过的 Google 应用 ID |
 | POST | `/oauth/microsoft/start` | 开始微软授权，返回授权地址；结果经 `oauth.completed` 推送 |
+| POST | `/oauth/google/start` | 开始 Google 授权，用于通过 Gmail 接口发信；同上 |
 
 添加账户的请求体：
 
@@ -56,6 +59,14 @@
 ```
 
 `servers` 与 `loginName` 只在手动填写服务器时使用。微软账户的 `credential` 为 `{ "kind": "oauth2", "grantId": "…" }`，令牌本身不经过前端。
+
+**发信方式**（`outgoingChannel`）有三种：`smtp`、`graph`（Microsoft Graph，仅 Outlook）、`gmail-api`（仅 Gmail）。改用后两种之前需要先授权：
+
+```json
+{ "accountId": "7e21…", "application": { "clientId": "….apps.googleusercontent.com", "clientSecret": "…" } }
+```
+
+这是 `/oauth/google/start` 的请求体。`application` 是用户自己在 Google 登记的应用，为 `null` 时沿用上次保存的；密钥只进不出，读取时只返回应用 ID。授权完成后账户自动改用新的方式，不需要再调用 `outgoing-channel`。
 
 ## 文件夹与邮件
 
@@ -153,7 +164,7 @@
 | GET | `/contacts/suggest?keyword=` | 收件人补全 |
 | POST | `/trusted-senders` | 信任发件人，之后直接显示图片 |
 
-不带 `/api` 前缀的还有 `/launch`（换取会话）与 `/oauth/callback`（微软授权回调）。
+不带 `/api` 前缀的还有 `/launch`（换取会话）与 `/oauth/callback`（微软与 Google 的授权回调）。
 
 ## 事件
 
@@ -169,7 +180,7 @@
 | `draft.updated`、`draft.removed` | 草稿或发送状态变化 |
 | `draft.sent` | 已寄出；附带被拒收的收件人 |
 | `operation.failed` | 某项操作被服务器拒绝，已恢复本地显示 |
-| `oauth.completed` | 微软授权完成或失败 |
+| `oauth.completed` | 微软或 Google 授权完成或失败 |
 
 ## 错误码
 
@@ -199,15 +210,17 @@
 | `MAIL_NETWORK_UNREACHABLE` | 502 | 连接不上邮件服务器，请检查网络或代理 |
 | `MAIL_CONNECTION_TIMEOUT` | 504 | 邮件服务器响应超时 |
 | `MAIL_TLS_FAILED` | 502 | 无法与邮件服务器建立加密连接 |
+| `MAIL_SMTP_BLOCKED` | 502 | 收信正常，但连不上发信服务器，多半是当前网络或代理拦截了发信端口 |
+| `MAIL_API_DISABLED` | 409 | 这个 Google 项目还没有启用 Gmail API |
 | `MAIL_RATE_LIMITED` | 429 | 邮件服务器限制了请求频率，稍后会自动重试 |
 | `MAIL_RECIPIENT_REJECTED` | 422 | 收件人地址被服务器拒收 |
 | `MAIL_MESSAGE_REJECTED` | 422 | 邮件被服务器拒收 |
 | `MAIL_DOWNLOAD_INTERRUPTED` | 502 | 下载中断，没有取到完整的内容，请重试 |
 | `MAIL_SERVER_ERROR` | 502 | 邮件服务器返回了错误 |
 | `DELIVERY_UNCERTAIN` | 409 | 发送过程被中断，请先到“已发送”确认是否寄出 |
-| `OAUTH_CLIENT_MISSING` | 409 | 还没有配置 Microsoft 应用 ID |
-| `OAUTH_AUTHORIZATION_FAILED` | 422 | Microsoft 授权没有完成 |
-| `OAUTH_GRANT_EXPIRED` | 410 | 授权已过期，请重新登录 Microsoft |
+| `OAUTH_CLIENT_MISSING` | 409 | 还没有填写授权登录需要的应用 ID |
+| `OAUTH_AUTHORIZATION_FAILED` | 422 | 授权没有完成 |
+| `OAUTH_GRANT_EXPIRED` | 410 | 授权已过期，请重新授权 |
 | `AI_NOT_CONFIGURED` | 409 | 还没有连接 AI 服务 |
 | `AI_ENDPOINT_INVALID` | 422 | 接口地址无效。公网地址必须以 https:// 开头，http:// 只能用于本机 |
 | `AI_MODEL_REQUIRED` | 422 | 没有取得可用的模型，请手动填写模型名称 |

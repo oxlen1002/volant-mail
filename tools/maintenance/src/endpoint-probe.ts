@@ -1,7 +1,7 @@
 import { once } from 'node:events';
 import { connect } from 'node:net';
 import type { ServerEndpoint } from '@volant/shared/providers';
-import { openProxySocket } from '../../../apps/server/src/mail/proxy-socket.ts';
+import { openProxySocket } from '../../../apps/server/src/network/proxy-socket.ts';
 import { LineSession } from './line-session.ts';
 
 export type MailProtocol = 'IMAP' | 'SMTP';

@@ -229,14 +229,23 @@ const MIGRATIONS: readonly string[] = [
   SET body_html = REPLACE(REPLACE(body_html, 'chisu-signature', 'volant-signature'), 'chisu-quote', 'volant-quote')
   WHERE body_html LIKE '%chisu-%';
   `,
+  `
+  -- 增加通过 Gmail 接口发信。SQLite 不能修改已有列的约束，因此另建一列、搬过数据再换名
+  ALTER TABLE accounts ADD COLUMN next_outgoing_channel TEXT NOT NULL DEFAULT 'smtp'
+    CHECK (next_outgoing_channel IN ('smtp', 'graph', 'gmail-api'));
+  UPDATE accounts SET next_outgoing_channel = outgoing_channel;
+  ALTER TABLE accounts DROP COLUMN outgoing_channel;
+  ALTER TABLE accounts RENAME COLUMN next_outgoing_channel TO outgoing_channel;
+  `,
 ];
 
-export function applyMigrations(connection: DatabaseSync): void {
+/** targetVersion 只在测试里指定，用来还原旧版本创建的数据库 */
+export function applyMigrations(connection: DatabaseSync, targetVersion = MIGRATIONS.length): void {
   const row = connection.prepare('PRAGMA user_version').get() as { user_version: number };
   if (row.user_version > MIGRATIONS.length) {
     throw new Error(`数据库由更新版本的${PRODUCT_NAME}创建，请升级程序后再打开`);
   }
-  for (let version = row.user_version; version < MIGRATIONS.length; version += 1) {
+  for (let version = row.user_version; version < targetVersion; version += 1) {
     connection.exec('BEGIN IMMEDIATE');
     try {
       connection.exec(MIGRATIONS[version] ?? '');

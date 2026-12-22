@@ -7,6 +7,7 @@ import { openExternalLink } from '../../utils/external-link.ts';
 import BaseButton from '../base/BaseButton.vue';
 import BaseIconButton from '../base/BaseIconButton.vue';
 import BaseTextField from '../base/BaseTextField.vue';
+import StepList from './StepList.vue';
 
 /**
  * 微软要求每个客户端使用自己注册的应用 ID，没有可以公开共用的。
@@ -52,7 +53,7 @@ async function save(): Promise<void> {
 
 <template>
   <form class="client-form" @submit.prevent="save">
-    <ol>
+    <StepList>
       <li>
         打开 Microsoft Entra 的“应用注册”，点击“新注册”
         <BaseButton size="small" icon="arrow-square-out" @click="openExternalLink(REGISTRATION_URL)">打开应用注册</BaseButton>
@@ -63,7 +64,7 @@ async function save(): Promise<void> {
         <span class="redirect-uri"><code>{{ REDIRECT_URI }}</code><BaseIconButton icon="copy-simple" label="复制回调地址" :size="26" :icon-size="15" @click="copyRedirectUri" /></span>
       </li>
       <li>注册完成后，复制概述页上的“应用程序(客户端) ID”粘贴到下面</li>
-    </ol>
+    </StepList>
     <div class="entry">
       <BaseTextField v-model="clientId" label="应用程序(客户端) ID" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" maxlength="64" :error="error" />
       <BaseButton class="save" variant="primary" type="submit" :is-loading="isSaving" :disabled="!clientId.trim()">保存</BaseButton>
@@ -75,32 +76,6 @@ async function save(): Promise<void> {
 .client-form {
   display: grid;
   gap: 14px;
-}
-
-ol {
-  display: grid;
-  gap: 8px;
-  color: var(--text-secondary);
-  counter-reset: step;
-}
-
-li {
-  position: relative;
-  padding-left: 24px;
-  counter-increment: step;
-}
-
-li::before {
-  position: absolute;
-  left: 2px;
-  color: var(--accent);
-  content: counter(step);
-  font: 600 14px/21px var(--font-postal);
-}
-
-li :deep(.button) {
-  margin-left: 6px;
-  vertical-align: middle;
 }
 
 .redirect-uri {

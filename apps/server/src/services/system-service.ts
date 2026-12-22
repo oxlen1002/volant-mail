@@ -11,7 +11,6 @@ interface SystemServiceDependencies {
   dataDir: string;
   databasePath: string;
   keyStorage: KeyStorage;
-  getOAuthRedirectUri: () => string;
 }
 
 function measureFile(filePath: string): number {
@@ -26,7 +25,7 @@ export class SystemService {
   }
 
   describe(): SystemInfoDto {
-    const { messages, dataDir, databasePath, keyStorage, getOAuthRedirectUri } = this.#dependencies;
+    const { messages, dataDir, databasePath, keyStorage } = this.#dependencies;
     const cached = messages.countCached();
     return {
       version: APP_VERSION,
@@ -35,7 +34,6 @@ export class SystemService {
       cachedMessageCount: cached.messages,
       cachedBodyCount: cached.bodies,
       keyStorage,
-      oauthRedirectUri: getOAuthRedirectUri(),
     };
   }
 

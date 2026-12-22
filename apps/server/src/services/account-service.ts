@@ -17,7 +17,7 @@ import type { ProviderDiscovery } from '../mail/discovery/provider-discovery.ts'
 import { readFolderDescriptors } from '../mail/imap/folder-role-resolver.ts';
 import { closeImapClient, openImapClient } from '../mail/imap/imap-client-factory.ts';
 import { isLoopbackHost, type MailAuthentication } from '../mail/mail-connection.ts';
-import { mapMailError } from '../mail/mail-error-mapper.ts';
+import { explainBlockedSmtp, mapMailError } from '../mail/mail-error-mapper.ts';
 import { connectSmtp } from '../mail/outgoing/smtp-connector.ts';
 import type { AccountCredential, AccountRecord } from '../models/account-record.ts';
 import type { FolderDescriptor } from '../models/folder-record.ts';
@@ -106,7 +106,7 @@ export class AccountService {
       void closeImapClient(client);
     }
     const smtpUsername = body.loginName ?? email;
-    const smtpEndpoint = await this.#verifyOutgoing(body, servers.smtp, { username: smtpUsername, authentication, proxyUrl });
+    const smtpEndpoint = await this.#verifyOutgoing(body, provider, servers.smtp, { username: smtpUsername, authentication, proxyUrl });
 
     const account: AccountRecord = {
       id: randomUUID(),
@@ -181,7 +181,7 @@ export class AccountService {
       logger,
     );
     void closeImapClient(client);
-    credentialService.save(accountId, { kind: 'password', password });
+    credentialService.savePassword(accountId, password);
     await coordinator.restart(accountId);
     return statusService.toDto(account);
   }
@@ -290,6 +290,7 @@ export class AccountService {
   /** 发信不通时，用户可以选择先只收信；端口仍会保存，网络恢复后无需重新配置 */
   async #verifyOutgoing(
     body: CreateAccountBody,
+    provider: ProviderDefinition,
     candidates: ServerEndpoint[],
     options: { username: string; authentication: MailAuthentication; proxyUrl: string | null },
   ): Promise<ServerEndpoint> {
@@ -304,9 +305,11 @@ export class AccountService {
       this.#publishProgress(body.setupId, 'smtp', 'done', null);
       return endpoint;
     } catch (error) {
-      const failure = mapMailError(error);
-      // 微软停用 SMTP 是可补救的状态：先接入收信，再引导用户改用 Graph 发信
-      const canContinue = body.allowReceiveOnly || failure.code === 'MAIL_SMTP_AUTH_DISABLED';
+      // 走到这里说明收信已经验证通过
+      const failure = explainBlockedSmtp(mapMailError(error));
+      // SMTP 被停用或被拦截，而服务商另有 HTTPS 接口时可以补救：先接入收信，再引导用户换一条路发信
+      const isRemediable = provider.webSendChannel !== null && (failure.code === 'MAIL_SMTP_AUTH_DISABLED' || failure.code === 'MAIL_SMTP_BLOCKED');
+      const canContinue = body.allowReceiveOnly || isRemediable;
       this.#publishProgress(body.setupId, 'smtp', canContinue ? 'skipped' : 'failed', failure);
       if (canContinue) {
         return preferredEndpoint;

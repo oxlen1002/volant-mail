@@ -1,6 +1,6 @@
 import { PRODUCT_NAME } from '@volant/shared/brand';
 import { escapeHtml } from '../mail/text/html-text.ts';
-import type { AppError } from '../utils/app-error.ts';
+import type { OAuthCallbackOutcome } from '../services/oauth-service.ts';
 
 const PAGE_STYLE = `
   :root { color-scheme: light dark; --livery: #1534d1; --signal: #ff4b2b; --paper: light-dark(#fff, #131726); --ink: light-dark(#0b1230, #eaedfb); --muted: light-dark(#434b6b, #b1b8d2); }
@@ -15,9 +15,18 @@ const PAGE_STYLE = `
   small { display: block; margin-top: 16px; color: var(--muted); overflow-wrap: anywhere; }
 `;
 
+function describeHeading({ issuerName, failure }: OAuthCallbackOutcome): string {
+  if (!failure) {
+    return `${issuerName} 账户已授权`;
+  }
+  // 授权本身已经成功，只是还要去启用接口
+  return failure.code === 'MAIL_API_DISABLED' ? '还差一步' : '授权没有完成';
+}
+
 /** 授权完成后停留在系统浏览器里的页面，告诉用户下一步回到哪里 */
-export function renderOAuthResultPage(failure: AppError | null): string {
-  const heading = failure ? '授权没有完成' : 'Microsoft 账户已授权';
+export function renderOAuthResultPage(outcome: OAuthCallbackOutcome): string {
+  const { failure } = outcome;
+  const heading = describeHeading(outcome);
   const description = failure ? failure.message : `可以关闭这个页面，回到${PRODUCT_NAME}继续。`;
   const detail = failure?.detail ? `<small>${escapeHtml(failure.detail)}</small>` : '';
   return `<!doctype html>

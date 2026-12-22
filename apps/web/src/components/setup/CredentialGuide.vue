@@ -5,6 +5,7 @@ import { openExternalLink } from '../../utils/external-link.ts';
 import { joinWithSpacing } from '../../utils/text-spacing.ts';
 import BaseButton from '../base/BaseButton.vue';
 import BaseIcon from '../base/BaseIcon.vue';
+import StepList from './StepList.vue';
 
 /** 不同服务商拿到授权码的步骤，以及官方入口 */
 const { provider } = defineProps<{ provider: ProviderDefinition; consoleUrl: string | null }>();
@@ -23,9 +24,9 @@ const title = computed(() => {
 <template>
   <section class="guide">
     <h2>{{ title }}</h2>
-    <ol>
+    <StepList>
       <li v-for="step in provider.credentialSteps" :key="step">{{ step }}</li>
-    </ol>
+    </StepList>
     <p v-if="provider.notice" class="notice"><BaseIcon name="info" :size="16" />{{ provider.notice }}</p>
     <div v-if="consoleUrl || provider.guideUrl" class="links">
       <BaseButton v-if="consoleUrl" size="small" icon="arrow-square-out" @click="openExternalLink(consoleUrl)">{{ provider.consoleLabel }}</BaseButton>
@@ -42,27 +43,6 @@ const title = computed(() => {
 
 h2 {
   font: 850 17px/1.4 var(--font-display);
-}
-
-ol {
-  display: grid;
-  gap: 5px;
-  color: var(--text-secondary);
-  counter-reset: step;
-}
-
-li {
-  position: relative;
-  padding-left: 24px;
-  counter-increment: step;
-}
-
-li::before {
-  position: absolute;
-  left: 2px;
-  color: var(--accent);
-  content: counter(step);
-  font: 700 15px/21px var(--font-postal);
 }
 
 .notice {

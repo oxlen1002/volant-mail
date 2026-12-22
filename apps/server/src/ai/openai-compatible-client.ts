@@ -6,7 +6,7 @@ import { createReplyError, createUnreachableError, isTransientFailure } from './
 import { getAiServiceProfile, type RequestVariant } from './ai-service-profiles.ts';
 import { readEventData } from './event-data-reader.ts';
 import { IdleTimeout } from './response-timeout.ts';
-import type { ServiceFetch } from './service-fetch.ts';
+import type { ServiceFetch } from '../network/service-fetch.ts';
 import { ThinkingFilter } from './thinking-filter.ts';
 
 const STREAM_END_MARK = '[DONE]';
