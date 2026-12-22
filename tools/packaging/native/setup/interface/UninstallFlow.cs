@@ -13,7 +13,7 @@ namespace VolantMail.Setup
         public UninstallFlow(Uninstaller uninstaller)
         {
             this.uninstaller = uninstaller;
-            window = SetupWindow.Create("卸载" + BuildInfo.ProductName);
+            window = SetupWindow.Create("卸载 " + BuildInfo.ProductName);
         }
 
         public void Run()
@@ -25,7 +25,7 @@ namespace VolantMail.Setup
         {
             return new SetupPage
             {
-                Title = "卸载" + BuildInfo.ProductName,
+                Title = "卸载",
                 Description = "会删除程序与快捷方式，邮箱服务器上的邮件不受影响。",
                 Notice = uninstaller.IsRunning ? InstallationFiles.RunningNotice : null,
                 OptionText = "同时删除这台电脑上的账户、邮件和草稿",

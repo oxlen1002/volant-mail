@@ -19,7 +19,7 @@ onMounted(() => void connection.bootstrap());
     <AppShell />
     <SessionExpiredDialog v-if="connection.isSessionExpired" />
   </template>
-  <StatusPage v-else-if="connection.isSessionExpired" title="这个窗口已经失效" :description="`请关闭它，再从桌面快捷方式或命令行重新打开${PRODUCT_NAME}。`" />
+  <StatusPage v-else-if="connection.isSessionExpired" title="这个窗口已经失效" :description="`请关闭它，再从桌面快捷方式或命令行重新打开 ${PRODUCT_NAME}。`" />
   <StatusPage
     v-else-if="connection.bootstrapFailure"
     title="没能打开信箱"

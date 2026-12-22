@@ -1,9 +1,9 @@
 {
   "name": "@volant/web",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "函达界面：收信、阅读、写信与账户接入",
+  "description": "Volant Mail 界面：收信、阅读、写信与账户接入",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -11,7 +11,7 @@
     "test": "node --test \"src/**/*.test.ts\""
   },
   "dependencies": {
-    "@volant/shared": "1.0.0",
+    "@volant/shared": "1.1.0",
     "@tanstack/vue-virtual": "^3.14.4",
     "dompurify": "^3.5.2",
     "pinia": "^4.1.1",

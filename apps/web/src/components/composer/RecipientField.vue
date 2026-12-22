@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { ContactDto, MailAddress } from '@volant/shared/contracts';
+import { getDisplayName, isSameAddress } from '@volant/shared/mail-address';
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, useTemplateRef } from 'vue';
 import { draftApi } from '../../api/draft-api.ts';
-import { formatAddress, getDisplayName, isSameAddress, isValidAddress, parseAddressList } from '../../utils/mail-address.ts';
+import { formatAddress, isValidAddress, parseAddressList } from '../../utils/mail-address.ts';
 import { createDebouncer } from '../../utils/schedule.ts';
 import BaseIcon from '../base/BaseIcon.vue';
 import SenderSeal from '../brand/SenderSeal.vue';

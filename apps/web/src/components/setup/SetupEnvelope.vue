@@ -124,7 +124,7 @@ defineExpose({ playArrival, focusFirstEmptyField });
 
       <div v-if="setup.isOAuth" class="sign-in-note">
         <span>登录方式</span>
-        <p>在浏览器里登录 Microsoft，密码不经过{{ PRODUCT_NAME }}</p>
+        <p>在浏览器里登录 Microsoft，密码不经过 {{ PRODUCT_NAME }}</p>
       </div>
       <BaseTextField
         v-else

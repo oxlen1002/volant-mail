@@ -9,7 +9,7 @@ namespace VolantMail
     {
         private const int Attempts = 40;
         private const int DelayMs = 150;
-        private const string OccupiedMessage = "有文件正被占用，请稍等片刻再试。" + BuildInfo.ProductName + "的窗口若还开着，请先关闭。";
+        private const string OccupiedMessage = "有文件正被占用，请稍等片刻再试。" + BuildInfo.ProductName + " 若还在运行，请先从任务栏右侧的图标退出。";
 
         /// <summary>一直等不到时抛出 IOException，其中的说明会直接显示给用户</summary>
         public static void WhileOccupied(Action action)

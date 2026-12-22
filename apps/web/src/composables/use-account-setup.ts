@@ -6,6 +6,7 @@ import type {
   SetupStep,
   SetupStepState,
 } from '@volant/shared/contracts';
+import { isSameAddress } from '@volant/shared/mail-address';
 import { extractDomain, findProviderByDomain, getProvider, type ProviderId, type ServerProfile } from '@volant/shared/providers';
 import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from 'vue';
 import { accountApi } from '../api/account-api.ts';
@@ -14,7 +15,7 @@ import { describeFailure, isAbortError, type DisplayFailure } from '../api/http-
 import { useAccountStore } from '../stores/account-store.ts';
 import { useFolderStore } from '../stores/folder-store.ts';
 import { usePreferenceStore } from '../stores/preference-store.ts';
-import { isSameAddress, isValidAddress } from '../utils/mail-address.ts';
+import { isValidAddress } from '../utils/mail-address.ts';
 import { createDebouncer } from '../utils/schedule.ts';
 import { createEmptyServerFields, profileToServerFields, toServerFields, toServerPair, type ServerFields } from '../utils/server-endpoint.ts';
 import { joinWithSpacing } from '../utils/text-spacing.ts';

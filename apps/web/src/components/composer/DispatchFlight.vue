@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import type { AccountDto } from '@volant/shared/contracts';
+import { getDisplayName } from '@volant/shared/mail-address';
 import { extractDomain } from '@volant/shared/providers';
 import { nextTick, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import { getLandmark, measureLandmark } from '../../composables/use-landmark.ts';
 import { playOnce, readEasing, useMotion } from '../../composables/use-motion.ts';
 import { useAccountStore } from '../../stores/account-store.ts';
 import { useComposerStore } from '../../stores/composer-store.ts';
-import { getDisplayName } from '../../utils/mail-address.ts';
 import PostmarkedStamp from '../brand/PostmarkedStamp.vue';
 import ProviderStamp from '../brand/ProviderStamp.vue';
 import AirmailStripe from '../motion/AirmailStripe.vue';

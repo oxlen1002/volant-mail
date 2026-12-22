@@ -33,7 +33,7 @@ namespace VolantMail.Setup
         public static void StartFromTemporaryCopy(string[] arguments)
         {
             string programPath = Assembly.GetExecutingAssembly().Location;
-            string temporaryDirectory = Path.Combine(Path.GetTempPath(), BuildInfo.LatinName);
+            string temporaryDirectory = Path.Combine(Path.GetTempPath(), BuildInfo.ProductName);
             string copyPath = Path.Combine(temporaryDirectory, Path.GetFileName(programPath));
             Directory.CreateDirectory(temporaryDirectory);
             try
@@ -44,11 +44,10 @@ namespace VolantMail.Setup
             {
                 throw new InvalidOperationException("卸载程序已经打开了。", exception);
             }
-            string[] forwardedArguments = arguments.Concat(new[] { SetupOptions.FormatInstalledAt(Path.GetDirectoryName(programPath)) }).ToArray();
             Process.Start(new ProcessStartInfo
             {
                 FileName = copyPath,
-                Arguments = string.Join(" ", forwardedArguments.Select(argument => "\"" + argument + "\"")),
+                Arguments = CommandLine.Join(arguments.Concat(new[] { SetupOptions.FormatInstalledAt(Path.GetDirectoryName(programPath)) })),
                 WorkingDirectory = temporaryDirectory,
                 UseShellExecute = false,
             }).Dispose();
@@ -57,8 +56,8 @@ namespace VolantMail.Setup
         /// <summary>登记放在最后删除：前面任何一步失败，用户都还能从“设置 → 应用”里再试一次</summary>
         public static void RemoveProgram(InstallationFiles files, SystemLocations locations)
         {
-            Shortcut.DeleteIfPointsTo(locations.DesktopShortcut, files.Launcher);
-            Shortcut.DeleteIfPointsTo(locations.StartMenuShortcut, files.Launcher);
+            LoginItem.RemoveIfStarts(locations, files.Launcher);
+            new Shortcuts(locations, files).RemoveAll();
             files.RemoveAll();
             InstallationRecord.Delete(locations);
         }

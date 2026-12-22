@@ -63,5 +63,5 @@ export async function composeThirdPartyNotices(modules: string[], { isOffline }:
   const packages = [...new Map(descriptions.map((description) => [description.title, description])).values()];
   packages.sort((left, right) => left.title.localeCompare(right.title, 'en'));
   const sections = [{ title: `Node.js ${process.version} · MIT 及内置组件各自的许可`, text: await loadRuntimeLicense(isOffline) }, ...packages];
-  return [`${PRODUCT_NAME}使用了以下开源软件，感谢它们的作者。`, ...sections.map(({ title, text }) => `${title}\n\n${text.trim()}`)].join(SECTION_SEPARATOR);
+  return [`${PRODUCT_NAME} 使用了以下开源软件，感谢它们的作者。`, ...sections.map(({ title, text }) => `${title}\n\n${text.trim()}`)].join(SECTION_SEPARATOR);
 }

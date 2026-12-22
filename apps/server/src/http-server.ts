@@ -7,7 +7,7 @@ import fastifyStatic from '@fastify/static';
 import { type TypeBoxTypeProvider, TypeBoxValidatorCompiler } from '@fastify/type-provider-typebox';
 import { LIMITS } from '@volant/shared/limits';
 import fastify, { LogController, type FastifyBaseLogger } from 'fastify';
-import { APP_ID } from './config/app-config.ts';
+import { APP_ID, APP_VERSION } from './config/app-config.ts';
 import type { ServiceContainer } from './container.ts';
 import { success } from './middleware/api-response.ts';
 import { registerErrorHandler } from './middleware/error-handler.ts';
@@ -35,7 +35,6 @@ const PAGE_SECURITY_POLICY = [
   "font-src 'self' data:",
   "connect-src 'self'",
   "frame-src 'self'",
-  "manifest-src 'self'",
   "base-uri 'none'",
   "form-action 'none'",
   "frame-ancestors 'none'",
@@ -67,7 +66,8 @@ export async function createHttpServer({ container, eventStreamHub, session }: H
   registerSessionGuard(app, session);
   registerOAuthCallback(app, container);
 
-  app.get('/api/health', async (request) => success(request, { application: APP_ID }));
+  // 再次启动的程序凭版本号判断是否该由自己接手，见 desktop/running-instance.ts
+  app.get('/api/health', async (request) => success(request, { application: APP_ID, version: APP_VERSION }));
 
   await app.register(
     async (scope) => {

@@ -14,7 +14,8 @@ describe('与后台的连接', () => {
       .handle('GET /folders', () => [])
       .handle('GET /drafts', () => [])
       .handle('GET /preferences', () => DEFAULT_PREFERENCES)
-      .handle('GET /ai/settings', () => ({ activeServiceId: null, connections: [] }));
+      .handle('GET /ai/settings', () => ({ activeServiceId: null, connections: [] }))
+      .handle('GET /system/info', () => ({ hasDesktopHost: false }));
     setActivePinia(createPinia());
   });
 

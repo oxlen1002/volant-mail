@@ -45,7 +45,7 @@ describe('启动失败的提示', () => {
     const database = new DatabaseSync(path.join(dataDir, 'mail.db'));
     database.exec('PRAGMA user_version = 9999');
     database.close();
-    assert.deepEqual(await run(), { exitCode: 1, errorOutput: '数据库由更新版本的函达创建，请升级程序后再打开' });
+    assert.deepEqual(await run(), { exitCode: 1, errorOutput: '数据库由更新版本的 Volant Mail 创建，请升级程序后再打开' });
     assert.match(await readFile(path.join(dataDir, 'logs', 'volant.log'), 'utf8'), /启动失败[\s\S]*applyMigrations|applyMigrations[\s\S]*启动失败/);
   });
 });

@@ -2,6 +2,7 @@
 import { PRODUCT_NAME } from '@volant/shared/brand';
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch, watchEffect } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useDesktopRequests } from '../composables/use-desktop-requests.ts';
 import { useLayout } from '../composables/use-layout.ts';
 import { useActiveLivery } from '../composables/use-livery.ts';
 import { useMotion } from '../composables/use-motion.ts';
@@ -9,6 +10,7 @@ import { useServerEvents } from '../composables/use-server-events.ts';
 import { useShortcuts } from '../composables/use-shortcuts.ts';
 import { useSidebarDrawer } from '../composables/use-sidebar-drawer.ts';
 import { useTheme } from '../composables/use-theme.ts';
+import { DEFAULT_ROUTE } from '../router/index.ts';
 import { useAccountStore } from '../stores/account-store.ts';
 import { useAiStore } from '../stores/ai-store.ts';
 import { useComposerStore } from '../stores/composer-store.ts';
@@ -40,6 +42,7 @@ const isPaletteOpen = ref(false);
 const isSetupPage = computed(() => route.name === 'setup');
 
 useServerEvents();
+useDesktopRequests();
 onMounted(prefetchLazyComponents);
 useShortcuts({
   'mod+k': () => (isPaletteOpen.value = !isPaletteOpen.value),
@@ -72,6 +75,24 @@ watch(isDrawerOpen, async (isOpen) => {
   await nextTick();
   sidebar.value?.$el.focus();
 });
+
+/** 正在看的文件夹或邮箱已经不在了：可能刚被移除，也可能是上次看过、这次打开时已经没有 */
+const isMailboxMissing = computed(() => {
+  if (route.name === 'folder') {
+    return !folders.folderById.has(Number(route.params.folderId));
+  }
+  const { account } = route.query;
+  return route.name === 'mail' && typeof account === 'string' && !accounts.accountById.has(account);
+});
+watch(
+  isMailboxMissing,
+  (isMissing) => {
+    if (isMissing) {
+      void router.replace(DEFAULT_ROUTE);
+    }
+  },
+  { immediate: true },
+);
 
 /** 还没有任何邮箱时，先引导添加 */
 watch(

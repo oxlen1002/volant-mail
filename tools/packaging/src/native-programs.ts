@@ -1,6 +1,6 @@
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { PRODUCT_DESCRIPTION, PRODUCT_LATIN_NAME, PRODUCT_NAME } from '@volant/shared/brand';
+import { PRODUCT_DESCRIPTION, PRODUCT_NAME } from '@volant/shared/brand';
 import { compileCSharp, WPF_REFERENCES } from './csharp-compiler.ts';
 import type { PackageArchive } from './package-archiver.ts';
 import { ICON_FILE, NATIVE_SOURCE_DIR } from './packaging-paths.ts';
@@ -31,7 +31,9 @@ export interface ReleasePaths {
 }
 
 interface NativeProgram {
-  /** 显示在文件属性与任务管理器里 */
+  /** 编译时的临时文件放在以它命名的目录里，互不覆盖 */
+  key: string;
+  /** 显示在文件属性与任务管理器里。启动器的还会作为系统通知的来源显示给用户 */
   title: string;
   sourceDirectory: 'launcher' | 'setup';
   resources: Partial<Record<ResourceName, string>>;
@@ -52,7 +54,6 @@ function renderBuildInfo(title: string, { version, runtime, application }: Relea
   };
   const constants = {
     ProductName: PRODUCT_NAME,
-    LatinName: PRODUCT_LATIN_NAME,
     Description: PRODUCT_DESCRIPTION,
     Version: version,
     RuntimeResource: RESOURCE_NAMES.runtime,
@@ -93,8 +94,8 @@ async function listSources(directories: string[]): Promise<string[]> {
  * 区别只在于有没有内嵌程序文件。
  */
 export async function compileReleasePrograms(packages: ReleasePackages, outputPaths: ReleasePaths, workDir: string): Promise<void> {
-  async function compile({ title, sourceDirectory, resources, outputPath }: NativeProgram): Promise<void> {
-    const programDir = path.join(workDir, title);
+  async function compile({ key, title, sourceDirectory, resources, outputPath }: NativeProgram): Promise<void> {
+    const programDir = path.join(workDir, key);
     const buildInfoPath = path.join(programDir, 'BuildInfo.cs');
     await mkdir(programDir, { recursive: true });
     await writeFile(buildInfoPath, renderBuildInfo(title, packages));
@@ -116,12 +117,13 @@ export async function compileReleasePrograms(packages: ReleasePackages, outputPa
   const installedLauncherPath = path.join(workDir, 'installed-launcher.exe');
   const uninstallerPath = path.join(workDir, 'uninstaller.exe');
   await Promise.all([
-    compile({ title: PRODUCT_NAME, sourceDirectory: 'launcher', resources: packageResources, outputPath: outputPaths.portable }),
-    compile({ title: `${PRODUCT_NAME}启动器`, sourceDirectory: 'launcher', resources: {}, outputPath: installedLauncherPath }),
-    compile({ title: `卸载${PRODUCT_NAME}`, sourceDirectory: 'setup', resources: setupResources, outputPath: uninstallerPath }),
+    compile({ key: 'portable', title: PRODUCT_NAME, sourceDirectory: 'launcher', resources: packageResources, outputPath: outputPaths.portable }),
+    compile({ key: 'installed-launcher', title: PRODUCT_NAME, sourceDirectory: 'launcher', resources: {}, outputPath: installedLauncherPath }),
+    compile({ key: 'uninstaller', title: `卸载 ${PRODUCT_NAME}`, sourceDirectory: 'setup', resources: setupResources, outputPath: uninstallerPath }),
   ]);
   await compile({
-    title: `${PRODUCT_NAME}安装程序`,
+    key: 'setup',
+    title: `${PRODUCT_NAME} 安装程序`,
     sourceDirectory: 'setup',
     resources: {
       ...packageResources,

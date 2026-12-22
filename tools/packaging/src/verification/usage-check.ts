@@ -5,9 +5,11 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { type AiSandbox, startAiSandbox } from '@volant/ai-sandbox';
 import { type MailSandbox, startMailSandbox } from '@volant/mail-sandbox';
+import { PRODUCT_NAME } from '@volant/shared/brand';
 import type { AccountDto, AiSettingsDto, DraftDto, SummaryEvent } from '@volant/shared/contracts';
 import { ApiClient, buildAccountRequest } from '../../../../apps/server/test/support/api-client.ts';
-import { check, measureMs } from './check.ts';
+import { check, measureMs, waitUntil } from './check.ts';
+import type { WindowBounds } from './hidden-desktop.ts';
 import type { ProgramUnderCheck } from './program-under-check.ts';
 
 const SENDER = { email: 'sender@packaging.test', password: 'packaging-mail-code', displayName: '寄件人' };
@@ -15,6 +17,21 @@ const RECIPIENT = { email: 'recipient@packaging.test', password: 'packaging-mail
 const AI_KEY = 'packaging-ai-key';
 const SUMMARY_TEXT = '# 成品自检\n- 总结功能可用';
 const MAIL_SUBJECT = '成品自检';
+const BACKGROUND_SUBJECT = 'arrived-in-background';
+const BACKGROUND_MAIL = [
+  `From: ${RECIPIENT.email}`,
+  `To: ${SENDER.email}`,
+  `Subject: ${BACKGROUND_SUBJECT}`,
+  'Message-ID: <arrived-in-background@packaging.test>',
+  'Content-Type: text/plain; charset=utf-8',
+  '',
+  '关闭窗口之后到达的邮件',
+].join('\r\n');
+/** 与默认的位置、大小都不同 */
+const MOVED_BOUNDS: WindowBounds = { left: 140, top: 90, width: 1120, height: 700 };
+/** 浏览器按缩放后的单位记录位置，换算回来可能差一两个像素 */
+const BOUNDS_TOLERANCE = 2;
+const INTERFACE_TIMEOUT_MS = 15_000;
 /** 只查询一个不存在的条目，确认原生模块能加载，不会往系统凭据里写任何内容 */
 const KEYRING_PROBE_SCRIPT = `
 const { Entry } = require(process.argv[1]);
@@ -27,7 +44,7 @@ export async function listAccounts(program: ProgramUnderCheck): Promise<AccountD
   return client.request<AccountDto[]>('/api/accounts');
 }
 
-/** 把成品完整使用一遍：页面、收信、带附件发信、AI、钥匙串、再次启动与打开窗口 */
+/** 把成品完整使用一遍：页面、收信、带附件发信、AI、钥匙串、窗口、后台收信、退出与再次启动 */
 class UsageCheck {
   readonly #program: ProgramUnderCheck;
   readonly #mailSandbox: MailSandbox;
@@ -46,15 +63,13 @@ class UsageCheck {
     await check('接入邮箱并带附件发信', () => this.#checkMail());
     await check('AI 总结', () => this.#checkSummary());
     await check('系统钥匙串模块', () => this.#checkKeyring());
-    await check('已在运行时双击，会为同一个服务再打开窗口', async () => {
-      assert.equal(new URL(await this.#program.doubleClick()).origin, this.#client.baseUrl);
-    });
-    const laterLaunchMs = await check('退出后再次启动，数据仍在', () => this.#checkLaterLaunch());
+    await check('双击打开窗口，再次双击只唤起原来的那个', () => this.#checkWindow());
+    await check('关闭窗口后仍在收信，再打开时窗口还在原来的位置', () => this.#checkBackground());
+    const laterLaunchMs = await check('退出后窗口与进程都不再留下，再次启动时数据仍在', () => this.#checkLaterLaunch());
     await check('没有运行时双击，会启动服务并打开窗口', async () => {
-      await this.#program.stopService();
-      const response = await fetch(await this.#program.doubleClick(), { redirect: 'manual' });
-      assert.equal(response.status, 302);
-      await this.#program.stopService();
+      await this.#program.quit();
+      await this.#program.doubleClick();
+      assert.equal((await listAccounts(this.#program)).length, 1);
     });
     return { laterLaunchMs };
   }
@@ -108,14 +123,37 @@ class UsageCheck {
     assert.equal(stdout, 'null');
   }
 
+  async #checkWindow(): Promise<void> {
+    await this.#program.doubleClick();
+    await this.#program.doubleClick();
+    await this.#program.waitForSingleLauncher();
+    assert.equal((await this.#program.listWindows()).length, 1);
+  }
+
+  async #checkBackground(): Promise<void> {
+    await this.#program.moveWindow(MOVED_BOUNDS);
+    await this.#program.closeWindow();
+    this.#mailSandbox.mailbox(SENDER.email).addMessage('INBOX', { raw: Buffer.from(BACKGROUND_MAIL) });
+    await this.#client.waitFor(async () => (await this.#client.listSubjects('scope=inbox')).includes(BACKGROUND_SUBJECT), '收到关闭窗口之后的邮件');
+
+    await this.#program.doubleClick();
+    // 标题里的未读数由界面写入，出现它就说明界面在真正的浏览器里运行正常，并且拿到了数据
+    await waitUntil(async () => (await this.#program.listWindows())[0]?.title === `(1) ${PRODUCT_NAME}`, '窗口标题显示未读数', INTERFACE_TIMEOUT_MS);
+    const [reopened] = await this.#program.listWindows();
+    for (const side of ['left', 'top', 'width', 'height'] as const) {
+      assert.ok(Math.abs(reopened![side] - MOVED_BOUNDS[side]) <= BOUNDS_TOLERANCE, `窗口没有回到原来的位置：${JSON.stringify(reopened)}`);
+    }
+  }
+
   async #checkLaterLaunch(): Promise<number> {
-    await this.#program.stopService();
+    await this.#program.quit();
     const laterLaunchMs = await measureMs(() => this.#program.launch());
     assert.equal((await listAccounts(this.#program)).length, 1);
     return laterLaunchMs;
   }
 }
 
+/** 结束时程序仍在运行，窗口也开着 */
 export async function checkUsage(program: ProgramUnderCheck): Promise<{ laterLaunchMs: number }> {
   const [mailSandbox, aiSandbox] = await Promise.all([
     startMailSandbox({ users: [SENDER, RECIPIENT] }),
@@ -124,7 +162,6 @@ export async function checkUsage(program: ProgramUnderCheck): Promise<{ laterLau
   try {
     return await new UsageCheck(program, mailSandbox, aiSandbox).run();
   } finally {
-    await program.stopService();
     await Promise.all([mailSandbox.stop(), aiSandbox.stop()]);
   }
 }

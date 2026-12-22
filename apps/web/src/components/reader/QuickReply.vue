@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { MessageSummaryDto } from '@volant/shared/contracts';
+import { getShortName } from '@volant/shared/mail-address';
 import { computed, nextTick, ref, useTemplateRef } from 'vue';
 import { useLandmark } from '../../composables/use-landmark.ts';
 import { MODIFIER_LABEL } from '../../constants/shortcuts.ts';
 import { useComposerStore } from '../../stores/composer-store.ts';
-import { getShortName } from '../../utils/mail-address.ts';
 import BaseButton from '../base/BaseButton.vue';
 import BaseIcon from '../base/BaseIcon.vue';
 

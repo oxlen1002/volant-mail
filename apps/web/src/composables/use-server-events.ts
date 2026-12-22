@@ -96,8 +96,8 @@ export function useServerEvents(): void {
         reader.scheduleFollowChanges();
       }
     }),
-    eventStream.on('messages.received', ({ accountId, messages }) => {
-      showMailNotification(messages, accounts.accountById.get(accountId) ?? null, (message) => void showMessage(message));
+    eventStream.on('messages.received', (event) => {
+      showMailNotification(event, accounts.accountById.get(event.accountId) ?? null, (message) => void showMessage(message));
     }),
     eventStream.on('draft.updated', ({ draft }) => {
       drafts.upsert(draft);

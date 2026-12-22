@@ -1,8 +1,8 @@
 {
   "name": "volant-mail",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "函达 · 轻量化多账户邮件客户端",
+  "description": "Volant Mail · 轻量化多账户邮件客户端",
   "type": "module",
   "engines": {
     "node": ">=24.12.0"

@@ -6,7 +6,7 @@ using VolantMail.Packaging;
 
 namespace VolantMail
 {
-    /// <summary>免安装版与安装包内嵌的全部程序文件：运行环境，以及函达自己</summary>
+    /// <summary>免安装版与安装包内嵌的全部程序文件：运行环境，以及本程序自己</summary>
     internal sealed class EmbeddedPackages : IDisposable
     {
         public readonly IList<PackageArchive> All;

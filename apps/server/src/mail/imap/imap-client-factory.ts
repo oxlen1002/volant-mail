@@ -1,4 +1,4 @@
-import { PRODUCT_LATIN_NAME } from '@volant/shared/brand';
+import { PRODUCT_NAME } from '@volant/shared/brand';
 import { ImapFlow, type ImapFlowOptions } from 'imapflow';
 import { APP_VERSION } from '../../config/app-config.ts';
 import { MAIL_POLICY } from '../../config/mail-policy.ts';
@@ -30,7 +30,7 @@ function buildClientOptions(options: ImapConnectionOptions, purpose: ImapConnect
         ? { pass: authentication.password }
         : { accessToken: authentication.accessToken }),
     },
-    clientInfo: { name: PRODUCT_LATIN_NAME, version: APP_VERSION, vendor: PRODUCT_LATIN_NAME, os: false },
+    clientInfo: { name: PRODUCT_NAME, version: APP_VERSION, vendor: PRODUCT_NAME, os: false },
     disableAutoIdle: purpose !== 'primary',
     autoIdleDelay: policy.autoIdleDelayMs,
     maxIdleTime: policy.idleRestartMs,

@@ -15,7 +15,7 @@ function resolveOpenCommand(url: string): [command: string, commandArguments: st
 }
 
 /**
- * 用系统默认浏览器打开链接，邮件里的网页因此与函达窗口的登录态完全隔离。
+ * 用系统默认浏览器打开链接，邮件里的网页因此与 Volant Mail 窗口的登录态完全隔离。
  * 不经过命令行解释器，且只放行网页协议，邮件内容无法借此执行本地程序。
  */
 export function openInSystemBrowser(rawUrl: string): Promise<void> {

@@ -43,7 +43,7 @@ describe('卸载时清空本机数据', () => {
     assert.deepEqual(entries, { 'another-app/user': STORED_KEY });
   });
 
-  it('数据目录里不是函达创建的文件原样保留', async () => {
+  it('数据目录里不是 Volant Mail 创建的文件原样保留', async () => {
     writeFileSync(path.join(dataDir, '我的合同.docx'), '');
     mkdirSync(path.join(dataDir, '照片'));
     await removeLocalData(dataDir, async () => createMemoryKeychain().keychain);

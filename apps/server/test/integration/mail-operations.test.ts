@@ -209,15 +209,16 @@ describe('邮件操作', () => {
     assert.deepEqual(readServerFlags('Trash'), [['\\Seen']]);
   });
 
-  it('新邮件由服务器推送到达；连接被切断后自动重连并补收', async () => {
+  it('新邮件由服务器推送到达；连接被切断后自动重连并补收，同样会提醒', async () => {
     await connectStandardAccount([]);
     await deliver(standardSandbox, STANDARD_USER.email, [{ subject: 'pushed', text: '服务器推送' }]);
     const pushed = await app.waitForEvent('messages.received');
     assert.equal(pushed.messages[0]?.snippet, '服务器推送');
 
     standardSandbox.dropImapSessions();
-    await deliver(standardSandbox, STANDARD_USER.email, [{ subject: 'missed' }]);
-    await app.waitFor(async () => (await app.listSubjects('scope=inbox')).includes('missed'), '重连后补收');
+    await deliver(standardSandbox, STANDARD_USER.email, [{ subject: 'missed', text: '断线期间到达' }]);
+    const missed = await app.waitForEvent('messages.received', ({ messages }) => messages[0]?.subject === 'missed');
+    assert.deepEqual([missed.receivedCount, missed.messages[0]?.snippet], [1, '断线期间到达']);
     assert.deepEqual(await app.listSubjects('scope=inbox'), ['missed', 'pushed']);
   });
 

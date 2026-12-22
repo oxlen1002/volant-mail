@@ -18,7 +18,7 @@ namespace VolantMail.Setup
             this.installer = installer;
             this.directory = directory;
             hasDesktopShortcut = installer.IsDesktopShortcutWanted;
-            window = SetupWindow.Create(BuildInfo.ProductName + "安装程序");
+            window = SetupWindow.Create(BuildInfo.ProductName + " 安装程序");
         }
 
         public void Run()
@@ -35,7 +35,7 @@ namespace VolantMail.Setup
         {
             return new SetupPage
             {
-                Title = "安装" + BuildInfo.ProductName,
+                Title = "安装",
                 Description = string.Format("{0} · 占用约 {1} · 不需要管理员权限", BuildInfo.Version, Installer.FormatMegabytes(installer.RequiredBytes)),
                 Location = directory,
                 OnChangeLocation = ChangeLocation,
@@ -56,7 +56,7 @@ namespace VolantMail.Setup
             int comparison = ParseVersion(existing.Version).CompareTo(ParseVersion(BuildInfo.Version));
             if (comparison < 0)
             {
-                page.Title = "更新" + BuildInfo.ProductName;
+                page.Title = "更新";
                 page.Description = existing.Version + " → " + BuildInfo.Version + "，账户与邮件保持不变。";
                 page.PrimaryText = "更新";
                 page.OnPrimary = () => Install("正在更新");
@@ -117,9 +117,9 @@ namespace VolantMail.Setup
             return new SetupPage
             {
                 Title = installer.Existing == null ? "安装好了" : "已经就绪",
-                Description = isOnDesktop ? "桌面和开始菜单里都有" + BuildInfo.ProductName + "的图标。" : "以后可以从开始菜单打开" + BuildInfo.ProductName + "。",
+                Description = isOnDesktop ? "桌面和开始菜单里都有 " + BuildInfo.ProductName + " 的图标。" : "以后可以从开始菜单打开 " + BuildInfo.ProductName + "。",
                 Notice = installer.IsDesktopShortcutBlocked ? Installer.DesktopShortcutBlockedNotice : null,
-                PrimaryText = "打开" + BuildInfo.ProductName,
+                PrimaryText = "打开 " + BuildInfo.ProductName,
                 OnPrimary = Open,
                 SecondaryText = "完成",
                 OnSecondary = window.Close,

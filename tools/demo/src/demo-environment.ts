@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import type { AiSandbox } from '@volant/ai-sandbox';
 import { startMailSandbox, type MailSandbox } from '@volant/mail-sandbox';
 import MailComposer from 'nodemailer/lib/mail-composer/index.js';
-import { Application } from '../../../apps/server/src/application.ts';
+import { Application, type ApplicationOptions } from '../../../apps/server/src/application.ts';
 import { loadAppConfig, type AppConfig } from '../../../apps/server/src/config/app-config.ts';
 import { DEMO_ACCOUNTS, DEMO_PASSWORD, type DemoAccount } from './demo-accounts.ts';
 import { DEMO_AI_KEY, DEMO_AI_MODEL, startDemoAi } from './demo-ai.ts';
@@ -88,7 +88,7 @@ async function connectAi(application: Application, openAiBaseUrl: string): Promi
  * 在本机搭起完整的离线环境：模拟的收发信服务器与 AI 服务、样例邮件，以及接好账户的应用。
  * 数据目录每次都会清空重建，不要指向正式数据。
  */
-export async function startDemoEnvironment({ dataDir }: { dataDir: string }): Promise<DemoEnvironment> {
+export async function startDemoEnvironment({ dataDir, ...applicationOptions }: { dataDir: string } & ApplicationOptions): Promise<DemoEnvironment> {
   const accounts: DemoAccount[] = Object.values(DEMO_ACCOUNTS);
   const sandbox = await startMailSandbox({
     users: accounts.map(({ email, displayName, layout, savesSentCopy }) => ({ email, displayName, layout, savesSentCopy, password: DEMO_PASSWORD })),
@@ -98,7 +98,7 @@ export async function startDemoEnvironment({ dataDir }: { dataDir: string }): Pr
 
   await rm(dataDir, { recursive: true, force: true, maxRetries: 5 });
   const config = loadAppConfig({ ...process.env, VOLANT_DATA_DIR: dataDir, VOLANT_KEY_STORAGE: 'local-file' });
-  const application = await Application.create(config);
+  const application = await Application.create(config, applicationOptions);
   await application.start();
   for (const account of accounts) {
     await connectAccount(application, sandbox, account);

@@ -1,6 +1,6 @@
 {
   "name": "@volant/packaging",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "打包工具：生成安装包与免安装的单文件 exe，并对成品做一次完整自检",
@@ -9,10 +9,10 @@
     "test": "node --test \"src/**/*.test.ts\""
   },
   "dependencies": {
-    "@volant/ai-sandbox": "1.0.0",
-    "@volant/mail-sandbox": "1.0.0",
-    "@volant/server": "1.0.0",
-    "@volant/shared": "1.0.0",
+    "@volant/ai-sandbox": "1.1.0",
+    "@volant/mail-sandbox": "1.1.0",
+    "@volant/server": "1.1.0",
+    "@volant/shared": "1.1.0",
     "rolldown": "~1.5.1",
     "vite": "^8.4.5"
   }

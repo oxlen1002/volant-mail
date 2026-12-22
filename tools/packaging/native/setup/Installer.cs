@@ -29,7 +29,7 @@ namespace VolantMail.Setup
 
         public string DefaultDirectory
         {
-            get { return Existing == null ? locations.DefaultDirectory : Existing.Files.Directory; }
+            get { return Existing == null ? ResolveDirectory(locations.Programs) : Existing.Files.Directory; }
         }
 
         /// <summary>安全软件常会拦下桌面图标。没有它也能使用，因此不算安装失败，只是告诉用户</summary>
@@ -38,7 +38,7 @@ namespace VolantMail.Setup
         /// <summary>更新时沿用上次的选择，全新安装默认创建</summary>
         public bool IsDesktopShortcutWanted
         {
-            get { return Existing == null || Shortcut.PointsTo(locations.DesktopShortcut, Existing.Files.Launcher); }
+            get { return Existing == null || new Shortcuts(locations, Existing.Files).IsOnDesktop; }
         }
 
         public static string FormatMegabytes(long bytes)
@@ -50,8 +50,8 @@ namespace VolantMail.Setup
         public static string ResolveDirectory(string selectedDirectory)
         {
             string directory = selectedDirectory.TrimEnd('\\');
-            bool isDedicated = string.Equals(Path.GetFileName(directory), BuildInfo.LatinName, StringComparison.OrdinalIgnoreCase);
-            return isDedicated ? directory : Path.Combine(directory + "\\", BuildInfo.LatinName);
+            bool isDedicated = string.Equals(Path.GetFileName(directory), BuildInfo.ProductName, StringComparison.OrdinalIgnoreCase);
+            return isDedicated ? directory : Path.Combine(directory + "\\", BuildInfo.ProductName);
         }
 
         public void Install(string directory, bool hasDesktopShortcut, IProgress<SetupProgress> progress)
@@ -66,6 +66,7 @@ namespace VolantMail.Setup
                 PlaceFiles(files, progress);
                 progress.Report(new SetupProgress("正在创建快捷方式", 1));
                 Register(files, hasDesktopShortcut);
+                files.RemoveOutdated();
             }
             catch (Exception exception)
             {
@@ -108,7 +109,7 @@ namespace VolantMail.Setup
             }
         }
 
-        /// <summary>运行环境很少变化，更新时通常只需要放入函达自己的部分</summary>
+        /// <summary>运行环境很少变化，更新时通常只需要放入程序自己的部分</summary>
         private static void EnsureSpace(InstallationFiles files)
         {
             string root = Path.GetPathRoot(files.Directory);
@@ -142,25 +143,29 @@ namespace VolantMail.Setup
                 MaintenanceCommand.Quit(files.Packages.ServiceCommand);
             }
             files.WritePrograms();
-            files.Packages.RemoveOutdated();
         }
 
         private void Register(InstallationFiles files, bool hasDesktopShortcut)
         {
-            // 开始菜单是平时打开函达的入口，缺了它就不能算装好
-            if (!TryCreateShortcut(locations.StartMenuShortcut, files.Launcher))
+            Shortcuts shortcuts = new Shortcuts(locations, files);
+            // 开始菜单是平时打开程序的入口，缺了它就不能算装好
+            if (!TryPlace(shortcuts.AddToStartMenu))
             {
                 throw new InvalidOperationException("没能在开始菜单放快捷方式，可能被安全软件拦下了。请先放行再重试。");
             }
-            IsDesktopShortcutBlocked = hasDesktopShortcut && !TryCreateShortcut(locations.DesktopShortcut, files.Launcher);
+            IsDesktopShortcutBlocked = hasDesktopShortcut && !TryPlace(shortcuts.AddToDesktop);
+            // 旧名称的图标已经打不开了，清不掉也不影响使用
+            TryPlace(shortcuts.RetargetTaskbarPins);
+            TryPlace(shortcuts.RemoveRetired);
             InstallationRecord.Save(locations, files, RequiredBytes);
         }
 
-        private static bool TryCreateShortcut(string shortcutPath, string targetPath)
+        /// <summary>改动快捷方式时常会被安全软件拦下，返回是否成功</summary>
+        private static bool TryPlace(Action place)
         {
             try
             {
-                Shortcut.Create(shortcutPath, targetPath);
+                place();
                 return true;
             }
             catch (UnauthorizedAccessException)

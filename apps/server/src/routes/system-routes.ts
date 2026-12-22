@@ -8,7 +8,7 @@ import type { ApiServer } from './api-server.ts';
 const SuggestContactsQuerySchema = Type.Object({ keyword: Type.String({ maxLength: 100 }) });
 
 export function registerSystemRoutes(app: ApiServer, container: ServiceContainer, eventStreamHub: EventStreamHub): void {
-  const { contactService, preferences, systemService } = container;
+  const { contactService, desktopRequests, preferences, systemService } = container;
 
   app.get('/events', (_request, reply) => {
     eventStreamHub.connect(reply);
@@ -25,6 +25,8 @@ export function registerSystemRoutes(app: ApiServer, container: ServiceContainer
     systemService.clearBodyCache();
     return success(request, systemService.describe());
   });
+
+  app.post('/desktop/requests/claim', async (request) => success(request, desktopRequests.claim()));
 
   app.get('/preferences', async (request) => success(request, preferences.current));
 

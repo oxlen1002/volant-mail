@@ -1,6 +1,6 @@
 {
   "name": "@volant/shared",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "前后端共享契约：邮箱与 AI 服务目录、接口类型、错误码",
@@ -10,6 +10,7 @@
     "./contracts": "./src/contracts/index.ts",
     "./brand": "./src/brand.ts",
     "./errors": "./src/errors/error-codes.ts",
+    "./mail-address": "./src/mail-address.ts",
     "./limits": "./src/limits.ts"
   },
   "scripts": {

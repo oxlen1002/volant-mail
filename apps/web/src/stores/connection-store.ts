@@ -6,6 +6,7 @@ import { useAiStore } from './ai-store.ts';
 import { useDraftStore } from './draft-store.ts';
 import { useFolderStore } from './folder-store.ts';
 import { usePreferenceStore } from './preference-store.ts';
+import { useSystemStore } from './system-store.ts';
 
 /** 与本机服务的连接状态，以及进入界面前必须完成的加载 */
 export const useConnectionStore = defineStore('connection', () => {
@@ -22,6 +23,7 @@ export const useConnectionStore = defineStore('connection', () => {
       usePreferenceStore().load(),
       useDraftStore().load(),
       useAiStore().load(),
+      useSystemStore().load(),
     ]);
   }
 

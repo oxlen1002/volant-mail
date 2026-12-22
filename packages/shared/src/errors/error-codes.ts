@@ -11,7 +11,7 @@ interface ErrorDefinition {
 
 export const ERROR_DEFINITIONS = {
   VALIDATION_FAILED: { httpStatus: 400, message: '提交的内容不完整或格式不正确' },
-  SESSION_REQUIRED: { httpStatus: 401, message: `会话已失效，请重新打开${PRODUCT_NAME}` },
+  SESSION_REQUIRED: { httpStatus: 401, message: `会话已失效，请重新打开 ${PRODUCT_NAME}` },
   REQUEST_FORBIDDEN: { httpStatus: 403, message: '请求来源不受信任' },
   RESOURCE_NOT_FOUND: { httpStatus: 404, message: '请求的内容不存在' },
   ACCOUNT_NOT_FOUND: { httpStatus: 404, message: '账户不存在或已被移除' },

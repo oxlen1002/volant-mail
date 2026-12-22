@@ -29,7 +29,7 @@ async function buildRelease({ outputDir, isOffline }: PackagingOptions): Promise
   const applicationDir = path.join(workDir, 'application');
   const outputPaths = {
     portable: path.join(outputDir, `${PRODUCT_NAME}.exe`),
-    setup: path.join(outputDir, `${PRODUCT_NAME}安装包.exe`),
+    setup: path.join(outputDir, `${PRODUCT_NAME} Setup.exe`),
   };
   try {
     console.log('正在构建界面与服务…');

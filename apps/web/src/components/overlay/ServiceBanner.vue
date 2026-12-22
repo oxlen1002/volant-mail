@@ -9,7 +9,7 @@ const connection = useConnectionStore();
 <template>
   <p v-if="!connection.isServiceConnected" class="service-banner" role="alert">
     <BaseIcon name="warning" :size="17" />
-    <span><strong>后台服务没有响应，</strong>正在重新连接。若一直没有恢复，请再打开一次{{ PRODUCT_NAME }}，不必关闭这个窗口</span>
+    <span><strong>后台服务没有响应，</strong>正在重新连接。若一直没有恢复，请再打开一次 {{ PRODUCT_NAME }}，不必关闭这个窗口</span>
   </p>
 </template>
 

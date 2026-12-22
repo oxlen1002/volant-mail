@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Threading.Tasks;
 
 namespace VolantMail.Launcher
 {
@@ -9,32 +10,31 @@ namespace VolantMail.Launcher
         /// <summary>改变程序文件的存放位置，例如 C 盘空间不足时</summary>
         private const string InstallDirectoryVariable = "VOLANT_INSTALL_DIR";
 
-        public static void Launch(bool isHeadless)
+        public static LaunchPlan CreatePlan(bool isHeadless)
+        {
+            PackageStore store = new PackageStore(ResolveDirectory());
+            using (EmbeddedPackages packages = EmbeddedPackages.Open())
+            {
+                return new LaunchPlan(() => Start(store, isHeadless), !isHeadless && !store.Contains(packages));
+            }
+        }
+
+        private static LocalService Start(PackageStore store, bool isHeadless)
         {
             using (EmbeddedPackages packages = EmbeddedPackages.Open())
             {
-                PackageStore store = new PackageStore(ResolveDirectory());
-                Action start = () =>
-                {
-                    store.Prepare(packages);
-                    LocalService.Start(store.ServiceCommand, isHeadless);
-                };
-                if (isHeadless || store.Contains(packages))
-                {
-                    start();
-                }
-                else
-                {
-                    SplashWindow.ShowWhile(start);
-                }
-                store.RemoveOutdated();
+                store.Prepare(packages);
             }
+            LocalService service = LocalService.Start(store.ServiceCommand, isHeadless);
+            // 旧版本的文件可能还要片刻才会释放，放到后台去等，不耽误窗口打开
+            Task.Run(() => store.RemoveOutdated());
+            return service;
         }
 
         private static string ResolveDirectory()
         {
             string customLocation = Environment.GetEnvironmentVariable(InstallDirectoryVariable);
-            return string.IsNullOrEmpty(customLocation) ? PackageStore.PortableDirectory : Path.Combine(Path.GetFullPath(customLocation), BuildInfo.LatinName);
+            return string.IsNullOrEmpty(customLocation) ? PackageStore.PortableDirectory : Path.Combine(Path.GetFullPath(customLocation), BuildInfo.ProductName);
         }
     }
 }

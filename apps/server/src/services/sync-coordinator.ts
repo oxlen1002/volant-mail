@@ -30,6 +30,8 @@ interface AccountRuntime {
   pollTimer: NodeJS.Timeout;
   inboxDebouncer: Debouncer;
   isPolling: boolean;
+  /** 断线或休眠期间到达、重连时才补收的邮件，等连接就绪后再提醒 */
+  missedMessages: MessageRecord[];
 }
 
 interface SyncCoordinatorDependencies {
@@ -88,6 +90,7 @@ export class SyncCoordinator {
       pollTimer,
       inboxDebouncer: new Debouncer(MAIL_POLICY.sync.changeDebounceMs, () => void this.#refreshInbox(accountId)),
       isPolling: false,
+      missedMessages: [],
     });
     session.start();
   }
@@ -176,7 +179,8 @@ export class SyncCoordinator {
     await this.refreshFolderTree(accountId, client);
     const inbox = this.#dependencies.folders.findByRole(accountId, 'inbox');
     if (inbox) {
-      await this.#synchronizeFolder(client, inbox);
+      const receivedMessages = await this.#synchronizeFolder(client, inbox);
+      this.#runtimes.get(accountId)?.missedMessages.push(...receivedMessages);
     }
     this.#dependencies.accounts.touchSyncedAt(accountId, Date.now());
   }
@@ -184,7 +188,7 @@ export class SyncCoordinator {
   async #handleReady(accountId: string, client: ImapFlow): Promise<void> {
     const inbox = this.#dependencies.folders.findByRole(accountId, 'inbox');
     if (inbox) {
-      await this.#dependencies.contentService.fillSnippets(client, inbox);
+      await this.#announceReceived(client, inbox, this.#runtimes.get(accountId)?.missedMessages.splice(0) ?? []);
       await this.#dependencies.contentService.prefetchBodies(client, inbox);
     }
     await this.#poll(accountId, { isTreeFresh: true });
@@ -256,12 +260,7 @@ export class SyncCoordinator {
       return;
     }
     try {
-      const receivedMessages = await this.#synchronizeFolder(client, inbox);
-      // 预览只是锦上添花，取不到也要照常提醒新邮件
-      await this.#dependencies.contentService.fillSnippets(client, inbox).catch((error: unknown) => {
-        this.#dependencies.logger.warn({ err: error, accountId }, '邮件预览提取失败');
-      });
-      this.#notifyReceived(accountId, receivedMessages);
+      await this.#announceReceived(client, inbox, await this.#synchronizeFolder(client, inbox));
       await this.#dependencies.contentService.prefetchBodies(client, inbox);
     } catch (error) {
       this.#dependencies.logger.warn({ err: error, accountId }, '收件箱刷新失败');
@@ -319,6 +318,15 @@ export class SyncCoordinator {
     }
   }
 
+  /** 预览只是锦上添花，取不到也要照常提醒新邮件 */
+  async #announceReceived(client: ImapFlow, inbox: FolderRecord, receivedMessages: MessageRecord[]): Promise<void> {
+    const { contentService, logger } = this.#dependencies;
+    await contentService.fillSnippets(client, inbox).catch((error: unknown) => {
+      logger.warn({ err: error, accountId: inbox.accountId }, '邮件预览提取失败');
+    });
+    this.#notifyReceived(inbox.accountId, receivedMessages);
+  }
+
   #notifyReceived(accountId: string, receivedMessages: MessageRecord[]): void {
     const notifySince = Date.now() - MAIL_POLICY.sync.notifyWindowMs;
     const unreadIds = receivedMessages
@@ -335,6 +343,7 @@ export class SyncCoordinator {
     this.#dependencies.events.publish({
       type: 'messages.received',
       accountId,
+      receivedCount: unreadIds.length,
       messages: latestMessages.map(toMessageSummaryDto),
     });
   }

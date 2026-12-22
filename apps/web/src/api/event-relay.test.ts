@@ -72,7 +72,7 @@ describe('多个窗口共用的事件通道', () => {
     assert.deepEqual(openedWindow.kinds(), ['refused', 'connected']);
   });
 
-  it('用户重新打开函达后，新窗口让通道恢复，失效的旧窗口也会得知', () => {
+  it('用户重新打开 Volant Mail 后，新窗口让通道恢复，失效的旧窗口也会得知', () => {
     const expiredWindow = openWindow();
     ControlledEventSource.latest.refuse();
     openWindow();

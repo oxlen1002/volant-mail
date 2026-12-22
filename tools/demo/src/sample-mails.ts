@@ -38,7 +38,7 @@ function picture(seed: number, palette: LandscapePalette, width = 1000, height =
 
 /** 围绕同一个主题来回讨论的一组邮件，用来检验对话聚合 */
 function createDesignThread(): SampleMail[] {
-  const subject = '函达 1.0 界面走查';
+  const subject = 'Volant Mail 1.1 界面走查';
   const [firstId, secondId, thirdId, fourthId] = ['walkthrough-1', 'walkthrough-2', 'walkthrough-3', 'walkthrough-4'].map((id) => `<${id}@yunshan.example>`);
   return [
     {
@@ -54,13 +54,13 @@ function createDesignThread(): SampleMail[] {
         subject,
         messageId: firstId,
         html: renderLetter([
-          '各位好，1.0 的界面稿整理完了，麻烦在周四评审前过一遍。',
+          '各位好，1.1 的界面稿整理完了，麻烦在周四评审前过一遍。',
           '重点看三处：信封头的邮戳在深色模式下够不够清楚；列表选中之后与信纸相连的那一段弧线；写信窗口里邮票切换账户的手感。',
           '走查清单在附件里，直接在表格里写意见就好。',
         ]),
         attachments: [
           { filename: '界面走查清单.xlsx', content: createPlaceholderFile(48) },
-          { filename: '函达 1.0 设计说明.pdf', content: createPdf('Volant 1.0 Design Notes', ['1. Envelope header', '2. Message list', '3. Composer']) },
+          { filename: 'Volant Mail 1.1 设计说明.pdf', content: createPdf('Volant Mail 1.1 Design Notes', ['1. Envelope header', '2. Message list', '3. Composer']) },
         ],
       },
     },
@@ -338,9 +338,9 @@ function createWorkMails(): SampleMail[] {
       mail: {
         from: TANGLI,
         to: workAddress,
-        subject: '邀请：1.0 设计评审',
+        subject: '邀请：1.1 设计评审',
         text: '林舟你好，\n\n评审定在后天下午三点，二楼小会议室。日历邀请在附件里，打开就能加进日程。\n\n唐梨',
-        icalEvent: { filename: '设计评审.ics', method: 'REQUEST', content: createCalendarInvite({ title: '函达 1.0 设计评审', startsAt: reviewStart, durationMinutes: 60, location: '二楼小会议室' }) },
+        icalEvent: { filename: '设计评审.ics', method: 'REQUEST', content: createCalendarInvite({ title: 'Volant Mail 1.1 设计评审', startsAt: reviewStart, durationMinutes: 60, location: '二楼小会议室' }) },
       },
     },
     {

@@ -16,6 +16,12 @@ export const PreferencesSchema = Type.Object({
   microsoftClientId: Type.String({ maxLength: 64, pattern: '^$|^[0-9a-fA-F-]{36}$' }),
   /** AI 总结与译文使用的语言 */
   aiLanguage: Type.Enum(AI_LANGUAGES),
+  /** 关闭窗口后继续在后台收信，由托盘图标代表。只对打包后的桌面程序有意义，见 SystemInfoDto.hasDesktopHost */
+  runsInBackground: Type.Boolean(),
+  /** 登录系统后自动在后台启动 */
+  launchesAtLogin: Type.Boolean(),
+  /** 第一次转入后台时已经说明过，不再重复 */
+  isBackgroundExplained: Type.Boolean(),
 });
 export type Preferences = Static<typeof PreferencesSchema>;
 
@@ -34,4 +40,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   proxyUrl: '',
   microsoftClientId: '',
   aiLanguage: 'zh-Hans',
+  runsInBackground: true,
+  launchesAtLogin: false,
+  isBackgroundExplained: false,
 };

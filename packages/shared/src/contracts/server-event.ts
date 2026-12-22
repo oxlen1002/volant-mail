@@ -11,11 +11,14 @@ export type ServerEvent =
   | { type: 'account.setup-progress'; setupId: string; step: SetupStep; state: SetupStepState; failure: FailureInfo | null }
   | { type: 'folders.changed'; accountId: string }
   | { type: 'messages.changed'; accountId: string; folderId: number }
-  | { type: 'messages.received'; accountId: string; messages: MessageSummaryDto[] }
+  /** messages 由新到旧，只含最近的一部分；总数以 receivedCount 为准 */
+  | { type: 'messages.received'; accountId: string; receivedCount: number; messages: MessageSummaryDto[] }
   | { type: 'draft.updated'; draft: DraftDto }
   | { type: 'draft.sent'; draftId: string; accountId: string; subject: string; rejectedRecipients: string[] }
   | { type: 'draft.removed'; draftId: string }
   | { type: 'operation.failed'; accountId: string; failure: FailureInfo }
+  /** 用户在托盘或系统通知上有操作等着界面领取 */
+  | { type: 'desktop.requested' }
   | {
       type: 'oauth.completed';
       flowId: string;

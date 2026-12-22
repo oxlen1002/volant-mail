@@ -25,6 +25,8 @@ const domainText = computed(() => {
   return normalizedDomain.length > MAX_DOMAIN_LENGTH ? `…${normalizedDomain.slice(1 - MAX_DOMAIN_LENGTH)}` : normalizedDomain;
 });
 const letterSpacing = computed(() => Math.max(0.4, 3.4 - domainText.value.length * 0.13));
+/** 两三个汉字要拉开才撑得住下弧，英文名则收紧一些 */
+const captionSpacing = computed(() => Math.max(1.8, 6 - caption.length * 0.5));
 const domainFontSize = computed(() => (domainText.value.length > 17 ? 8.8 : 10.4));
 
 const dateParts = computed(() => {
@@ -72,7 +74,7 @@ const waves = Array.from({ length: WAVE_COUNT }, (_, index) => {
       <text class="domain" :style="{ letterSpacing: `${letterSpacing}px`, fontSize: `${domainFontSize}px` }">
         <textPath :href="`#${idPrefix}-upper`" startOffset="50%">{{ domainText }}</textPath>
       </text>
-      <text class="caption"><textPath :href="`#${idPrefix}-lower`" startOffset="50%">{{ caption }}</textPath></text>
+      <text class="caption" :style="{ letterSpacing: `${captionSpacing}px` }"><textPath :href="`#${idPrefix}-lower`" startOffset="50%">{{ caption }}</textPath></text>
       <text class="date" x="60" y="65">{{ dateParts.date }}</text>
       <text class="time" x="60" y="82.5">{{ dateParts.time }}</text>
       <circle class="dot" cx="60" cy="41.5" r="2.2" />
@@ -106,7 +108,7 @@ text {
 
 .caption {
   font-size: 10px;
-  letter-spacing: 5px;
+  text-transform: uppercase;
 }
 
 .date {

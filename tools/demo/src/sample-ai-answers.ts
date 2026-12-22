@@ -11,7 +11,7 @@ export function createSampleSummaries(): SampleSummary[] {
   const today = formatDay(0);
   return [
     {
-      subjectPrefix: '函达 1.0 界面走查',
+      subjectPrefix: 'Volant Mail 1.1 界面走查',
       lines: [
         '# 两处界面问题都已改好，陈默在等你决定周四评审由谁讲写信这一段',
         '- 邮戳换成偏青的浅色，对比度从 3.9 提高到 7 以上',
@@ -40,8 +40,8 @@ export function createSampleSummaries(): SampleSummary[] {
       ],
     },
     {
-      subjectPrefix: '邀请：1.0 设计评审',
-      lines: ['# 唐梨邀请你参加 1.0 设计评审', `- 时间：${formatDay(2 * DAY)} 15:00，时长一小时`, '- 地点：二楼小会议室', '> 把日历邀请加进日程'],
+      subjectPrefix: '邀请：1.1 设计评审',
+      lines: ['# 唐梨邀请你参加 1.1 设计评审', `- 时间：${formatDay(2 * DAY)} 15:00，时长一小时`, '- 地点：二楼小会议室', '> 把日历邀请加进日程'],
     },
     {
       subjectPrefix: '年末调休与值班安排',

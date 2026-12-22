@@ -18,7 +18,7 @@ namespace VolantMail
         private const int PrepareTimeoutMs = 60000;
 
         /// <summary>免安装版默认使用的位置。安装包不能装到这里，否则两边会互相清理对方的文件</summary>
-        public static readonly string PortableDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), BuildInfo.LatinName);
+        public static readonly string PortableDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), BuildInfo.ProductName);
 
         private static readonly string[] CurrentDirectories = { BuildInfo.RuntimeDirectory, BuildInfo.ApplicationDirectory };
 

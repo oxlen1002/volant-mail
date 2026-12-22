@@ -8,6 +8,9 @@ namespace VolantMail
     /// <summary>用自带的 Node.js 运行后端程序。启动服务与执行维护命令共用这一种方式</summary>
     internal sealed class ServiceCommand
     {
+        /// <summary>只在后台启动，不打开窗口。启动器原样转交给服务，因此两边必须一致，见 apps/server/src/config/app-config.ts</summary>
+        public const string HeadlessArgument = "--no-window";
+
         private const string WebDirectoryVariable = "VOLANT_WEB_DIST_DIR";
 
         public readonly string MainScript;

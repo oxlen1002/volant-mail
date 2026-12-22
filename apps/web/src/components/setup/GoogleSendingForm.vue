@@ -165,9 +165,10 @@ p button {
 
 .fields {
   display: grid;
+  flex: 1 0 100%;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: 10px;
-  margin: 9px 0 3px;
+  margin: 6px 0 3px;
 }
 
 footer {

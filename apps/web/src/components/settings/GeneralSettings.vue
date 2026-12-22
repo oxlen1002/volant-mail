@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { Preferences } from '@volant/shared/contracts';
-import { computed, ref } from 'vue';
-import { getNotificationPermission, requestNotificationPermission } from '../../composables/use-desktop-notifications.ts';
+import { ref } from 'vue';
+import { useNotificationSetting } from '../../composables/use-notification-setting.ts';
 import { usePreferenceField } from '../../composables/use-preference-field.ts';
+import { useSystemStore } from '../../stores/system-store.ts';
 import BaseSegmentedControl, { type SegmentOption } from '../base/BaseSegmentedControl.vue';
 import BaseSelect from '../base/BaseSelect.vue';
 import BaseSlider from '../base/BaseSlider.vue';
@@ -43,6 +44,7 @@ const UNDO_SEND_OPTIONS: ReadonlyArray<{ value: Preferences['undoSendSeconds']; 
   { value: 20, label: '20 秒' },
 ];
 
+const system = useSystemStore();
 const theme = usePreferenceField('theme');
 const motion = usePreferenceField('motion');
 const density = usePreferenceField('density');
@@ -50,24 +52,12 @@ const readerFontSize = usePreferenceField('readerFontSize');
 const remoteImages = usePreferenceField('remoteImages');
 const markReadDelayMs = usePreferenceField('markReadDelayMs');
 const undoSendSeconds = usePreferenceField('undoSendSeconds');
-const desktopNotifications = usePreferenceField('desktopNotifications');
+const runsInBackground = usePreferenceField('runsInBackground');
+const launchesAtLogin = usePreferenceField('launchesAtLogin');
+const { isOn: areNotificationsOn, isAvailable: areNotificationsAvailable, hint: notificationHint } = useNotificationSetting();
 
 /** 拖动时只更新预览，松手才保存 */
 const previewFontSize = ref(readerFontSize.value);
-const permission = ref(getNotificationPermission());
-
-const areNotificationsOn = computed({
-  get: () => desktopNotifications.value && permission.value === 'granted',
-  set: async (isOn) => {
-    if (isOn && permission.value === 'default') {
-      permission.value = await requestNotificationPermission();
-    }
-    desktopNotifications.value = isOn && permission.value === 'granted';
-  },
-});
-const notificationHint = computed(() =>
-  permission.value === 'denied' ? '通知被浏览器拦截了，请在窗口菜单的网站设置里允许' : '窗口不在前台时，新邮件会弹出系统通知',
-);
 </script>
 
 <template>
@@ -97,8 +87,16 @@ const notificationHint = computed(() =>
       <BaseSelect v-model="undoSendSeconds" label="撤回时间" :options="UNDO_SEND_OPTIONS" />
     </SettingRow>
     <SettingRow label="新邮件通知" :description="notificationHint">
-      <BaseSwitch v-model="areNotificationsOn" label="新邮件通知" :disabled="permission === 'denied' || permission === 'unsupported'" />
+      <BaseSwitch v-model="areNotificationsOn" label="新邮件通知" :disabled="!areNotificationsAvailable" />
     </SettingRow>
+    <template v-if="system.hasDesktopHost">
+      <SettingRow label="后台收信" description="关闭窗口后继续收信，点任务栏右侧的图标可以重新打开。关掉这一项，关闭窗口就会退出程序">
+        <BaseSwitch v-model="runsInBackground" label="后台收信" />
+      </SettingRow>
+      <SettingRow label="开机时自动启动" description="登录 Windows 后直接在后台收信，不弹出窗口">
+        <BaseSwitch v-model="launchesAtLogin" label="开机时自动启动" />
+      </SettingRow>
+    </template>
   </section>
 </template>
 

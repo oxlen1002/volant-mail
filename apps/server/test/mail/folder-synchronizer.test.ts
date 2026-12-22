@@ -241,10 +241,10 @@ for (const { label, plugins } of [
 
     it('读取中文文件夹名并识别角色', async () => {
       const mailbox = sandbox.mailbox(USER.email);
-      mailbox.createMailbox(encodeMailboxName('项目/函达'));
+      mailbox.createMailbox(encodeMailboxName('项目/航线'));
       folders.replaceTree(accountId, toFolderDescriptors(await client.list()));
       const paths = folders.listByAccount(accountId).map((folder) => folder.path);
-      assert.ok(paths.includes('项目/函达'), paths.join(' | '));
+      assert.ok(paths.includes('项目/航线'), paths.join(' | '));
       assert.equal(folders.findByRole(accountId, 'sent')?.path, 'Sent');
     });
   });

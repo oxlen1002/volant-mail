@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { MessageSummaryDto } from '@volant/shared/contracts';
+import { getShortName } from '@volant/shared/mail-address';
 import { computed, ref } from 'vue';
 import { useNow } from '../../composables/use-now.ts';
 import { formatFullTime, formatListTime } from '../../utils/date-format.ts';
-import { getShortName } from '../../utils/mail-address.ts';
 import BaseIcon from '../base/BaseIcon.vue';
 import SenderSeal from '../brand/SenderSeal.vue';
 

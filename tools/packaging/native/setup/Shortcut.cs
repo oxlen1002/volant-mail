@@ -6,7 +6,7 @@ using System.Text;
 
 namespace VolantMail.Setup
 {
-    /// <summary>桌面与开始菜单里的快捷方式</summary>
+    /// <summary>单个快捷方式文件的读写</summary>
     internal static class Shortcut
     {
         private const int MaxPathLength = 1024;
@@ -19,6 +19,7 @@ namespace VolantMail.Setup
             link.SetDescription(BuildInfo.Description);
             link.SetIconLocation(targetPath, 0);
             link.SetWorkingDirectory(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+            TaskbarIdentity.ApplyToShortcut(link);
             ((IPersistFile)link).Save(shortcutPath, true);
         }
 

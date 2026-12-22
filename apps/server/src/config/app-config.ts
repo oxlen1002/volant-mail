@@ -5,7 +5,7 @@ import { MAIL_POLICY } from './mail-policy.ts';
 
 export const APP_ID = 'volant-mail';
 export const DEFAULT_DATA_DIR_NAME = '.volant-mail';
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.1.0';
 
 const DEFAULT_PORT = 27460;
 const WEB_DEV_SERVER_PORT = 27461;
@@ -25,12 +25,13 @@ export interface GoogleEndpoints {
 }
 
 export interface AppConfig {
-  host: string;
   port: number;
   dataDir: string;
   webDistDir: string;
   isDevelopment: boolean;
   shouldOpenWindow: boolean;
+  /** 由打包后的桌面程序启动：窗口、托盘与通知都交给它，双方经标准输入输出通信，见 desktop/desktop-host.ts */
+  hasDesktopHost: boolean;
   logLevel: string;
   keyStorage: KeyStorage;
   /** 开发模式下由 Vite 提供页面，需要额外信任它的来源 */
@@ -60,14 +61,13 @@ export function loadAppConfig(
   const isDevelopment = commandArguments.includes('--dev');
   const microsoftAuthority = environment.VOLANT_MICROSOFT_AUTHORITY ?? 'https://login.microsoftonline.com/common';
   return {
-    // 只监听回环地址，局域网内的其他设备无法访问
-    host: '127.0.0.1',
     port: readPort(environment.VOLANT_PORT),
     dataDir: path.resolve(environment.VOLANT_DATA_DIR ?? path.join(homedir(), DEFAULT_DATA_DIR_NAME)),
     // 打包后后端合并成一个文件，相对源码的位置不再成立，由启动器告知
     webDistDir: environment.VOLANT_WEB_DIST_DIR ?? fileURLToPath(new URL('../../../web/dist', import.meta.url)),
     isDevelopment,
     shouldOpenWindow: !commandArguments.includes('--no-window'),
+    hasDesktopHost: environment.VOLANT_DESKTOP_HOST === '1',
     logLevel: environment.VOLANT_LOG_LEVEL ?? 'info',
     keyStorage: environment.VOLANT_KEY_STORAGE === 'local-file' ? 'local-file' : 'system-keychain',
     webDevServerPort: isDevelopment ? WEB_DEV_SERVER_PORT : null,

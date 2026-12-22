@@ -223,8 +223,16 @@
   <Grid ClipToBounds="True">
     <!-- 内容页，在幕布之下：幕布扫过时自然被盖住 -->
     <DockPanel x:Name="Page" Visibility="Hidden" Width="372" Margin="48,38,0,50" HorizontalAlignment="Left" LastChildFill="False">
-      <TextBlock DockPanel.Dock="Top" x:Name="LatinName" FontFamily="{StaticResource PostalFont}" FontSize="12" Foreground="#C7FFFFFF" />
-      <TextBlock DockPanel.Dock="Top" x:Name="TitleText" FontSize="48" FontWeight="Bold" Margin="-2,10,0,0" />
+      <!-- 字标：前一个词加粗前倾，后一个词收细，与界面里的一致 -->
+      <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" TextElement.FontFamily="{StaticResource PostalFont}" TextElement.FontSize="21">
+        <TextBlock x:Name="LeadingWord" FontWeight="Bold" RenderTransformOrigin="0,1">
+          <TextBlock.RenderTransform>
+            <SkewTransform AngleX="-14" />
+          </TextBlock.RenderTransform>
+        </TextBlock>
+        <TextBlock x:Name="TrailingWord" Margin="7,0,0,0" />
+      </StackPanel>
+      <TextBlock DockPanel.Dock="Top" x:Name="TitleText" FontSize="48" FontWeight="Bold" Margin="-2,6,0,0" />
       <TextBlock DockPanel.Dock="Top" x:Name="DescriptionText" Margin="0,8,0,0" LineHeight="23" TextWrapping="Wrap" Foreground="#E6FFFFFF" />
       <Border DockPanel.Dock="Top" x:Name="LocationPanel" Margin="0,22,0,0" Padding="14,10,14,11" CornerRadius="8" Background="{StaticResource PanelBrush}">
         <Grid>
@@ -268,7 +276,7 @@
       <TextBlock x:Name="ProgressText" Canvas.Left="48" Canvas.Top="384" FontSize="14" Opacity="0.9" AutomationProperties.LiveSetting="Polite" />
     </Canvas>
 
-    <!-- 品牌标志，几何与 favicon.svg 相同。平时停在尾翼上，安装时沿航线飞行 -->
+    <!-- 品牌标志，几何与 apps/web/src/assets/volant-mail.svg 相同。平时停在尾翼上，安装时沿航线飞行 -->
     <Canvas x:Name="Mark" Opacity="0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" RenderTransformOrigin="0.53,0.5">
       <Canvas.RenderTransform>
         <TransformGroup>

@@ -9,24 +9,31 @@ namespace VolantMail.Setup
     internal sealed class InstallationFiles
     {
         /// <summary>开始更新或卸载之前，提醒用户窗口会被关闭</summary>
-        public const string RunningNotice = BuildInfo.ProductName + "正在运行，会先关闭它。写到一半的邮件已自动保存。";
+        public const string RunningNotice = BuildInfo.ProductName + " 正在运行，会先关闭它。没写完的邮件已保存。";
+        /// <summary>1.0.0 使用的名称。更新时换成新的文件，旧的要清掉</summary>
+        public const string RetiredProductName = "函达";
 
         private const string ServiceProcessName = "node";
 
         public readonly string Directory;
         public readonly string Launcher;
         public readonly string Uninstaller;
+        public readonly string RetiredLauncher;
         public readonly PackageStore Packages;
+
+        private readonly string retiredUninstaller;
 
         public InstallationFiles(string directory)
         {
             Directory = directory;
             Launcher = Path.Combine(directory, BuildInfo.ProductName + ".exe");
-            Uninstaller = Path.Combine(directory, "卸载" + BuildInfo.ProductName + ".exe");
+            Uninstaller = Path.Combine(directory, "Uninstall " + BuildInfo.ProductName + ".exe");
+            RetiredLauncher = Path.Combine(directory, RetiredProductName + ".exe");
+            retiredUninstaller = Path.Combine(directory, "卸载" + RetiredProductName + ".exe");
             Packages = new PackageStore(directory);
         }
 
-        /// <summary>这个位置安装的函达是否正在运行</summary>
+        /// <summary>安装在这个位置的程序是否正在运行</summary>
         public bool IsRunning
         {
             get
@@ -49,6 +56,19 @@ namespace VolantMail.Setup
             Write(BuildInfo.UninstallerResource, Uninstaller);
         }
 
+        /// <summary>清理旧版本的程序文件与旧名称的启动器。被占用而清不掉的留到下一次，不影响新版本使用</summary>
+        public void RemoveOutdated()
+        {
+            Packages.RemoveOutdated();
+            try
+            {
+                RemoveRetiredPrograms();
+            }
+            catch (IOException)
+            {
+            }
+        }
+
         public void RemoveAll()
         {
             // 磁盘不存在或没有权限时，安装目录根本没有建成
@@ -59,7 +79,14 @@ namespace VolantMail.Setup
             Packages.RemoveAll();
             Retry.WhileOccupied(() => File.Delete(Launcher));
             Retry.WhileOccupied(() => File.Delete(Uninstaller));
+            RemoveRetiredPrograms();
             RemoveDirectoryIfEmpty();
+        }
+
+        private void RemoveRetiredPrograms()
+        {
+            Retry.WhileOccupied(() => File.Delete(retiredUninstaller));
+            Retry.WhileOccupied(() => File.Delete(RetiredLauncher));
         }
 
         /// <summary>目录里若有用户自己放的文件，会原样保留。空目录被别的窗口占用而删不掉也无妨，不算失败</summary>

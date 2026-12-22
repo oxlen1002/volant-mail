@@ -243,7 +243,7 @@ const MIGRATIONS: readonly string[] = [
 export function applyMigrations(connection: DatabaseSync, targetVersion = MIGRATIONS.length): void {
   const row = connection.prepare('PRAGMA user_version').get() as { user_version: number };
   if (row.user_version > MIGRATIONS.length) {
-    throw new Error(`数据库由更新版本的${PRODUCT_NAME}创建，请升级程序后再打开`);
+    throw new Error(`数据库由更新版本的 ${PRODUCT_NAME} 创建，请升级程序后再打开`);
   }
   for (let version = row.user_version; version < targetVersion; version += 1) {
     connection.exec('BEGIN IMMEDIATE');

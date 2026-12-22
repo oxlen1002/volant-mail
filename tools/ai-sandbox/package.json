@@ -1,6 +1,6 @@
 {
   "name": "@volant/ai-sandbox",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "本地 AI 服务沙盒：模拟 OpenAI 兼容接口与 Claude 接口，用于自动化测试与离线体验",

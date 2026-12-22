@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { PRODUCT_LATIN_NAME, PRODUCT_NAME } from '@volant/shared/brand';
+import { PRODUCT_NAME } from '@volant/shared/brand';
 import type { SystemInfoDto } from '@volant/shared/contracts';
-import { onMounted, ref, shallowRef } from 'vue';
+import { storeToRefs } from 'pinia';
+import { onMounted, ref } from 'vue';
 import { describeFailure } from '../../api/http-client.ts';
-import { systemApi } from '../../api/system-api.ts';
+import { useSystemStore } from '../../stores/system-store.ts';
 import { useToastStore } from '../../stores/toast-store.ts';
 import { formatBytes } from '../../utils/byte-format.ts';
 import BaseButton from '../base/BaseButton.vue';
 import BaseIconButton from '../base/BaseIconButton.vue';
 import BrandMark from '../brand/BrandMark.vue';
+import BrandWordmark from '../brand/BrandWordmark.vue';
 import SettingRow from './SettingRow.vue';
 
 const KEY_STORAGE_LABELS: Record<SystemInfoDto['keyStorage'], string> = {
@@ -16,15 +18,17 @@ const KEY_STORAGE_LABELS: Record<SystemInfoDto['keyStorage'], string> = {
   'local-file': '授权码使用 AES-256-GCM 加密，密钥保存在数据目录的文件里',
 };
 
-const PRIVACY_NOTE = `没有账号体系，没有统计上报。${PRODUCT_NAME}只与你添加的邮件服务器通信；加载邮件里的远程图片、使用 AI 总结与翻译，都要先经过你允许。`;
+const PRIVACY_NOTE = `没有账号体系，没有统计上报。${PRODUCT_NAME} 只与你添加的邮件服务器通信；加载邮件里的远程图片、使用 AI 总结与翻译，都要先经过你允许。`;
 
+const system = useSystemStore();
 const toasts = useToastStore();
-const info = shallowRef<SystemInfoDto | null>(null);
+const { info } = storeToRefs(system);
 const isClearing = ref(false);
 
-async function load(): Promise<void> {
+/** 缓存数量随收信变化，每次进来都重新统计 */
+async function refresh(): Promise<void> {
   try {
-    info.value = await systemApi.getInfo();
+    await system.load();
   } catch (error) {
     toasts.danger(describeFailure(error).message);
   }
@@ -33,7 +37,7 @@ async function load(): Promise<void> {
 async function clearCache(): Promise<void> {
   isClearing.value = true;
   try {
-    info.value = await systemApi.clearBodyCache();
+    await system.clearBodyCache();
     toasts.success('正文、总结与译文的缓存已清除');
   } catch (error) {
     toasts.danger(describeFailure(error).message);
@@ -47,7 +51,7 @@ async function copyDataDir(dataDir: string): Promise<void> {
   toasts.success('已复制路径');
 }
 
-onMounted(load);
+onMounted(refresh);
 </script>
 
 <template>
@@ -55,7 +59,7 @@ onMounted(load);
     <header>
       <BrandMark :size="64" />
       <div>
-        <h3>{{ PRODUCT_NAME }}<small>{{ PRODUCT_LATIN_NAME }}</small></h3>
+        <h3><BrandWordmark :size="34" /></h3>
         <p v-if="info">版本 {{ info.version }}</p>
       </div>
     </header>
@@ -78,19 +82,6 @@ header {
   align-items: center;
   gap: 20px;
   padding: 18px 0 22px;
-}
-
-h3 {
-  font: 900 34px/1.2 var(--font-display);
-  letter-spacing: 0.06em;
-}
-
-h3 small {
-  margin-left: 12px;
-  color: var(--text-tertiary);
-  font: 600 13px/1 var(--font-postal);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
 }
 
 header p {

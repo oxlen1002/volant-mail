@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { PRODUCT_LATIN_NAME, PRODUCT_NAME } from '@volant/shared/brand';
 import type { Preferences } from '@volant/shared/contracts';
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import { useRoute } from 'vue-router';
@@ -22,6 +21,7 @@ import BaseIcon from '../base/BaseIcon.vue';
 import BaseIconButton from '../base/BaseIconButton.vue';
 import BaseScrollArea from '../base/BaseScrollArea.vue';
 import BrandMark from '../brand/BrandMark.vue';
+import BrandWordmark from '../brand/BrandWordmark.vue';
 import AirmailStripe from '../motion/AirmailStripe.vue';
 import ComposeButton from './ComposeButton.vue';
 import LiveryCoat from './LiveryCoat.vue';
@@ -112,10 +112,7 @@ watch(() => route.fullPath, () => (isDrawerOpen.value = false));
     <header class="brand">
       <BrandMark variant="glyph" :size="isCompact ? 28 : 32" />
       <template v-if="!isCompact">
-        <p class="wordmark">
-          <strong>{{ PRODUCT_NAME }}</strong>
-          <small>{{ PRODUCT_LATIN_NAME }}</small>
-        </p>
+        <BrandWordmark class="wordmark" />
         <BaseIconButton
           class="on-livery"
           icon="arrows-clockwise"
@@ -232,22 +229,7 @@ watch(() => route.fullPath, () => (isDrawerOpen.value = false));
 }
 
 .wordmark {
-  display: grid;
   flex: 1;
-  gap: 4px;
-  line-height: 1;
-}
-
-.wordmark strong {
-  font: 900 23px/1 var(--font-display);
-  letter-spacing: 0.1em;
-}
-
-.wordmark small {
-  color: var(--text-on-sidebar-soft);
-  font: 600 10.5px/1 var(--font-postal);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
 }
 
 .on-livery {

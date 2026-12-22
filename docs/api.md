@@ -1,6 +1,6 @@
 # 接口说明
 
-接口只供本机界面使用，前缀为 `/api`，监听 `127.0.0.1`。请求与响应的类型定义在 [`packages/shared/src/contracts`](../packages/shared/src/contracts)，前后端共用同一份。
+接口只供本机界面使用，前缀为 `/api`，只监听本机回环地址，窗口经 `localhost` 访问。请求与响应的类型定义在 [`packages/shared/src/contracts`](../packages/shared/src/contracts)，前后端共用同一份。
 
 ## 约定
 
@@ -155,11 +155,12 @@
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| GET | `/health` | 存活检查，无需会话 |
+| GET | `/health` | 存活检查，返回版本号，无需会话 |
 | GET | `/events` | 事件流（SSE） |
-| GET | `/system/info` | 版本、数据位置、缓存数量、主密钥保存方式 |
+| GET | `/system/info` | 版本、数据位置、缓存数量、主密钥保存方式，以及是否由桌面程序启动 |
 | POST | `/system/open-external` | 用系统浏览器打开网址，只接受 http(s) |
 | DELETE | `/system/body-cache` | 清空已缓存的正文、总结与译文 |
+| POST | `/desktop/requests/claim` | 领取用户在托盘或系统通知上的操作：写信，或打开某封邮件；没有时返回 `null`。每个只交出一次，一分钟后作废 |
 | GET、PATCH | `/preferences` | 读取、修改偏好 |
 | GET | `/contacts/suggest?keyword=` | 收件人补全 |
 | POST | `/trusted-senders` | 信任发件人，之后直接显示图片 |
@@ -176,10 +177,11 @@
 | `account.setup-progress` | 添加账户时，收信、发信、文件夹三步的进展 |
 | `folders.changed` | 文件夹结构或未读数变化 |
 | `messages.changed` | 某个文件夹的邮件有变化 |
-| `messages.received` | 收到新邮件，用于桌面通知 |
+| `messages.received` | 收到新邮件，用于系统通知；断线或休眠期间到达、重新连上后补收的也算 |
 | `draft.updated`、`draft.removed` | 草稿或发送状态变化 |
 | `draft.sent` | 已寄出；附带被拒收的收件人 |
 | `operation.failed` | 某项操作被服务器拒绝，已恢复本地显示 |
+| `desktop.requested` | 用户在托盘或系统通知上有操作，等着界面领取 |
 | `oauth.completed` | 微软或 Google 授权完成或失败 |
 
 ## 错误码
@@ -187,7 +189,7 @@
 | 错误码 | HTTP | 默认文案 |
 | --- | --- | --- |
 | `VALIDATION_FAILED` | 400 | 提交的内容不完整或格式不正确 |
-| `SESSION_REQUIRED` | 401 | 会话已失效，请重新打开函达 |
+| `SESSION_REQUIRED` | 401 | 会话已失效，请重新打开 Volant Mail |
 | `REQUEST_FORBIDDEN` | 403 | 请求来源不受信任 |
 | `RESOURCE_NOT_FOUND` | 404 | 请求的内容不存在 |
 | `ACCOUNT_NOT_FOUND` | 404 | 账户不存在或已被移除 |

@@ -27,7 +27,7 @@ function describeHeading({ issuerName, failure }: OAuthCallbackOutcome): string 
 export function renderOAuthResultPage(outcome: OAuthCallbackOutcome): string {
   const { failure } = outcome;
   const heading = describeHeading(outcome);
-  const description = failure ? failure.message : `可以关闭这个页面，回到${PRODUCT_NAME}继续。`;
+  const description = failure ? failure.message : `可以关闭这个页面，回到 ${PRODUCT_NAME} 继续。`;
   const detail = failure?.detail ? `<small>${escapeHtml(failure.detail)}</small>` : '';
   return `<!doctype html>
 <html lang="zh-CN">

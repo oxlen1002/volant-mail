@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { PRODUCT_NAME } from '@volant/shared/brand';
 import type { MessageDetailDto } from '@volant/shared/contracts';
+import { findClaimedAddress } from '@volant/shared/mail-address';
 import { computed } from 'vue';
 import type { RenderedMail } from '../../utils/mail-html.ts';
-import { findClaimedAddress } from '../../utils/mail-address.ts';
 import BaseIcon from '../base/BaseIcon.vue';
 
 const { message, mail } = defineProps<{ message: MessageDetailDto; mail: RenderedMail | null; areRemoteImagesAllowed: boolean }>();
@@ -15,7 +15,7 @@ const claimedAddress = computed(() => (message.from ? findClaimedAddress(message
 <template>
   <div v-if="message.isUnreadable" class="notice" role="status">
     <BaseIcon name="info" :size="17" />
-    <p>邮箱服务器没能取出这封信，它可能已经损坏。{{ PRODUCT_NAME }}会定期重试，取到后自动换成原来的内容；着急的话，可以先到邮箱的网页版查看</p>
+    <p>邮箱服务器没能取出这封信，它可能已经损坏。{{ PRODUCT_NAME }} 会定期重试，取到后自动换成原来的内容；着急的话，可以先到邮箱的网页版查看</p>
   </div>
   <div v-if="claimedAddress" class="notice is-danger" role="alert">
     <BaseIcon name="shield-warning" :size="18" />

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { DraftDto } from '@volant/shared/contracts';
+import { getShortName } from '@volant/shared/mail-address';
 import { computed } from 'vue';
 import type { IconName } from '../../constants/icons.ts';
 import { formatListTime } from '../../utils/date-format.ts';
 import { describeDeliveryDelay } from '../../utils/delivery-failure.ts';
-import { getShortName } from '../../utils/mail-address.ts';
 import BaseIcon from '../base/BaseIcon.vue';
 
 /** 保存在本机、尚未寄出的邮件：草稿、等待网络与寄送失败都在这里 */

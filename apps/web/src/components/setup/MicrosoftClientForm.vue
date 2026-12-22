@@ -82,6 +82,7 @@ async function save(): Promise<void> {
   display: inline-flex;
   align-items: center;
   gap: 2px;
+  margin-block: -3px;
   padding-left: 8px;
   border-radius: var(--radius-small);
   background: var(--surface-hover);

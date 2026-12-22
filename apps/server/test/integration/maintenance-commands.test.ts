@@ -1,16 +1,12 @@
 import assert from 'node:assert/strict';
-import { type ChildProcess, execFile, spawn } from 'node:child_process';
+import { type ChildProcess, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
-
-const MAIN_SCRIPT = fileURLToPath(new URL('../../src/main.ts', import.meta.url));
-const NODE_ARGUMENTS = ['--disable-warning=ExperimentalWarning', MAIN_SCRIPT];
+import { runMaintenanceCommand, SERVICE_ARGUMENTS } from '../support/hosted-service.ts';
 
 /** 安装包更新与卸载时用到的两个命令，与真实情况一样由另一个进程发起 */
 describe('安装包使用的维护命令', () => {
@@ -32,31 +28,27 @@ describe('安装包使用的维护命令', () => {
   });
 
   async function startService(): Promise<ChildProcess> {
-    service = spawn(process.execPath, [...NODE_ARGUMENTS, '--no-window'], { stdio: ['ignore', 'pipe', 'inherit'], env: environment });
+    service = spawn(process.execPath, [...SERVICE_ARGUMENTS, '--no-window'], { stdio: ['ignore', 'pipe', 'inherit'], env: environment });
     await once(service.stdout as NodeJS.ReadableStream, 'data');
     return service;
-  }
-
-  async function runCommand(command: string): Promise<void> {
-    await promisify(execFile)(process.execPath, [...NODE_ARGUMENTS, command], { env: environment, timeout: 20_000 });
   }
 
   it('--quit 等正在运行的服务正常退出后才返回，数据保持不变', async () => {
     const runningService = await startService();
     const exited = once(runningService, 'exit');
-    await runCommand('--quit');
+    await runMaintenanceCommand(environment, '--quit');
     assert.deepEqual(await exited, [0, null]);
     assert.equal(existsSync(path.join(dataDir, 'mail.db')), true);
   });
 
   it('--quit 在没有服务运行时立即成功，也不会创建数据目录', async () => {
-    await runCommand('--quit');
+    await runMaintenanceCommand(environment, '--quit');
     assert.equal(existsSync(dataDir), false);
   });
 
   it('--remove-data 先让服务退出，再清空数据', async () => {
     const exited = once(await startService(), 'exit');
-    await runCommand('--remove-data');
+    await runMaintenanceCommand(environment, '--remove-data');
     assert.deepEqual(await exited, [0, null]);
     assert.equal(existsSync(dataDir), false);
   });
@@ -66,7 +58,7 @@ describe('安装包使用的维护命令', () => {
     await mkdir(profileDir, { recursive: true });
     await writeFile(path.join(profileDir, 'lockfile'), '');
     await writeFile(path.join(dataDir, 'mail.db'), '');
-    await assert.rejects(runCommand('--remove-data'), ({ stderr }: { stderr: string }) => stderr.trim() === '还有函达的窗口没有关闭，请关闭后再试');
+    await assert.rejects(runMaintenanceCommand(environment, '--remove-data'), ({ stderr }: { stderr: string }) => stderr.trim() === '还有 Volant Mail 的窗口没有关闭，请关闭后再试');
     assert.equal(existsSync(path.join(dataDir, 'mail.db')), true);
   });
 });

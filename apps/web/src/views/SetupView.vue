@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PRODUCT_LATIN_NAME, PRODUCT_NAME } from '@volant/shared/brand';
+import { PRODUCT_NAME } from '@volant/shared/brand';
 import type { ProviderId } from '@volant/shared/providers';
 import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
@@ -8,6 +8,7 @@ import BaseScrollArea from '../components/base/BaseScrollArea.vue';
 import BaseSwitch from '../components/base/BaseSwitch.vue';
 import BaseTextField from '../components/base/BaseTextField.vue';
 import BrandMark from '../components/brand/BrandMark.vue';
+import BrandWordmark from '../components/brand/BrandWordmark.vue';
 import AirmailStripe from '../components/motion/AirmailStripe.vue';
 import LiveryCoat from '../components/navigation/LiveryCoat.vue';
 import CredentialGuide from '../components/setup/CredentialGuide.vue';
@@ -110,10 +111,10 @@ function openInbox(): void {
     <BaseScrollArea class="scroll">
       <div class="page">
         <header class="page-header livery-surface">
-          <p class="brand"><BrandMark variant="glyph" :size="30" /><strong>{{ PRODUCT_NAME }}</strong><small>{{ PRODUCT_LATIN_NAME }}</small></p>
+          <p class="brand"><BrandMark variant="glyph" :size="30" /><BrandWordmark :size="22" /></p>
           <BaseButton v-if="accounts.accounts.length > 0" class="return" variant="quiet" icon="arrow-left" @click="openInbox">返回收件箱</BaseButton>
           <h1>{{ accounts.accounts.length === 0 ? '撕一枚邮票，接入你的邮箱' : '再添一个邮箱' }}</h1>
-          <p class="promise">授权码加密后只保存在这台电脑上，邮件由{{ PRODUCT_NAME }}直接向服务商收取，不经过任何中转服务器。</p>
+          <p class="promise">授权码加密后只保存在这台电脑上，邮件由 {{ PRODUCT_NAME }} 直接向服务商收取，不经过任何中转服务器。</p>
         </header>
 
         <div class="columns">
@@ -220,18 +221,6 @@ function openInbox(): void {
   grid-area: brand;
   align-items: center;
   gap: 11px;
-}
-
-.brand strong {
-  font: 900 20px/1 var(--font-display);
-  letter-spacing: 0.1em;
-}
-
-.brand small {
-  color: var(--text-tertiary);
-  font: 600 10.5px/1 var(--font-postal);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
 }
 
 h1 {

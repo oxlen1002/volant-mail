@@ -53,7 +53,7 @@ function sendRequest(lockPath: string, request: string): Promise<string | null> 
   return new Promise((resolve, reject) => {
     const socket = connect(lockPath);
     let reply = '';
-    socket.setTimeout(HANDOVER_TIMEOUT_MS, () => socket.destroy(new Error(`已运行的${PRODUCT_NAME}没有响应`)));
+    socket.setTimeout(HANDOVER_TIMEOUT_MS, () => socket.destroy(new Error(`已运行的 ${PRODUCT_NAME} 没有响应`)));
     socket.once('connect', () => socket.write(request));
     socket.on('data', (data) => {
       reply += data.toString('utf8');

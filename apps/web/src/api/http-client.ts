@@ -6,7 +6,7 @@ import { ERROR_DEFINITIONS, isErrorCode, type ErrorCode } from '@volant/shared/e
 type ClientErrorCode = 'SERVICE_UNREACHABLE' | 'REQUEST_TIMEOUT';
 
 const CLIENT_ERROR_MESSAGES: Record<ClientErrorCode, string> = {
-  SERVICE_UNREACHABLE: `${PRODUCT_NAME}的后台服务没有响应，可能已经退出`,
+  SERVICE_UNREACHABLE: `${PRODUCT_NAME} 的后台服务没有响应，可能已经退出`,
   REQUEST_TIMEOUT: '等待时间过长，请稍后重试',
 };
 

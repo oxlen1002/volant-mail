@@ -6,7 +6,7 @@ import { parseArgs, promisify } from 'node:util';
 import { PRODUCT_DESCRIPTION, PRODUCT_NAME } from '@volant/shared/brand';
 
 /**
- * 在桌面创建快捷方式，双击即可打开函达，不会出现命令行窗口。
+ * 在桌面创建快捷方式，双击即可打开 Volant Mail，不会出现命令行窗口。
  * 用法：npm run shortcut [-- --output=<其他目录>]
  */
 const PROJECT_DIR = fileURLToPath(new URL('../../..', import.meta.url));

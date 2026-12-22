@@ -23,7 +23,7 @@ namespace VolantMail.Setup
         /// <summary>没有安装过，或者程序目录已被手动删掉时返回 null。目录还在但文件不全时仍算装过，重新安装便会在原处修复</summary>
         public static InstallationRecord Find(SystemLocations locations)
         {
-            using (RegistryKey key = Registry.CurrentUser.OpenSubKey(locations.RegistryKey))
+            using (RegistryKey key = Registry.CurrentUser.OpenSubKey(locations.UninstallKey))
             {
                 string directory = key == null ? null : key.GetValue(LocationValue) as string;
                 if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory))
@@ -36,7 +36,7 @@ namespace VolantMail.Setup
 
         public static void Save(SystemLocations locations, InstallationFiles files, long unpackedBytes)
         {
-            using (RegistryKey key = Registry.CurrentUser.CreateSubKey(locations.RegistryKey))
+            using (RegistryKey key = Registry.CurrentUser.CreateSubKey(locations.UninstallKey))
             {
                 key.SetValue("DisplayName", BuildInfo.ProductName);
                 key.SetValue("DisplayIcon", files.Launcher);
@@ -53,7 +53,7 @@ namespace VolantMail.Setup
 
         public static void Delete(SystemLocations locations)
         {
-            Registry.CurrentUser.DeleteSubKeyTree(locations.RegistryKey, false);
+            Registry.CurrentUser.DeleteSubKeyTree(locations.UninstallKey, false);
         }
     }
 }

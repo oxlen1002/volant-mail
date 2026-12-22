@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
-import { WINDOW_CLOSE_GRACE_MS, WindowLifetime } from '../../src/desktop/window-lifetime.ts';
+import { BROWSER_EXIT_SETTLE_MS, WINDOW_CLOSE_GRACE_MS, WindowLifetime } from '../../src/desktop/window-lifetime.ts';
 
 class FakeClients {
   clientCount = 0;
@@ -41,7 +41,55 @@ describe('应用窗口的关闭判定', () => {
     mock.timers.tick(60_000);
     clients.clientCount = 0;
     windowProcess.emit('exit', 0);
-    mock.timers.tick(0);
+    mock.timers.tick(BROWSER_EXIT_SETTLE_MS);
+    assert.equal(closeCount, 1);
+  });
+
+  it('浏览器退出时连接还没有断开，稍等片刻再判断', () => {
+    clients.clientCount = 1;
+    mock.timers.tick(60_000);
+    windowProcess.emit('exit', 0);
+    mock.timers.tick(BROWSER_EXIT_SETTLE_MS / 2);
+    clients.disconnectAll();
+    mock.timers.tick(BROWSER_EXIT_SETTLE_MS / 2);
+    assert.equal(closeCount, 1);
+  });
+
+  it('浏览器启动得再慢也一直等，不会在窗口出现之前退出', () => {
+    mock.timers.tick(60_000);
+    assert.equal(closeCount, 0);
+    assert.equal(lifetime.isOpen, true);
+  });
+
+  it('留在后台之后可以再次打开，每次关闭各通知一次', () => {
+    clients.clientCount = 1;
+    mock.timers.tick(60_000);
+    clients.disconnectAll();
+    windowProcess.emit('exit', 0);
+    mock.timers.tick(BROWSER_EXIT_SETTLE_MS);
+    assert.equal(closeCount, 1);
+    assert.equal(lifetime.isOpen, false);
+
+    // 上一次关闭留下的检查此时才到期，不能影响刚打开的窗口
+    lifetime.reportOpening();
+    mock.timers.tick(WINDOW_CLOSE_GRACE_MS - BROWSER_EXIT_SETTLE_MS);
+    assert.equal(closeCount, 1);
+    assert.equal(lifetime.isOpen, true);
+
+    clients.clientCount = 1;
+    mock.timers.tick(60_000);
+    clients.disconnectAll();
+    lifetime.reportAllClosed();
+    mock.timers.tick(BROWSER_EXIT_SETTLE_MS);
+    assert.equal(closeCount, 2);
+    mock.timers.tick(60_000);
+    assert.equal(closeCount, 2);
+  });
+
+  it('桌面程序确认窗口已关闭时，刚打开的窗口也立即算作关闭', () => {
+    mock.timers.tick(1_000);
+    lifetime.reportAllClosed();
+    mock.timers.tick(BROWSER_EXIT_SETTLE_MS);
     assert.equal(closeCount, 1);
   });
 

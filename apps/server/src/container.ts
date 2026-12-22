@@ -28,6 +28,7 @@ import { AttachmentService } from './services/attachment-service.ts';
 import { ContactService } from './services/contact-service.ts';
 import { CredentialService } from './services/credential-service.ts';
 import { DeliveryService } from './services/delivery-service.ts';
+import { DesktopRequestService } from './services/desktop-request-service.ts';
 import { DraftAttachmentStore } from './services/draft-attachment-store.ts';
 import { DraftService } from './services/draft-service.ts';
 import { FolderService } from './services/folder-service.ts';
@@ -192,6 +193,7 @@ export function createContainer({ config, logger, masterKey, getPort }: Containe
     dataDir: config.dataDir,
     databasePath,
     keyStorage: masterKey.storage,
+    hasDesktopHost: config.hasDesktopHost,
   });
 
   return {
@@ -207,6 +209,7 @@ export function createContainer({ config, logger, masterKey, getPort }: Containe
     contactService: new ContactService(contacts),
     coordinator,
     deliveryService,
+    desktopRequests: new DesktopRequestService({ messages, events }),
     draftService,
     folderService,
     messageService,

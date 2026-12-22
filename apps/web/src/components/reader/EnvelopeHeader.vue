@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { MailAddress, MessageDetailDto, MessageSummaryDto } from '@volant/shared/contracts';
+import { getShortName, isSameAddress } from '@volant/shared/mail-address';
 import { extractDomain } from '@volant/shared/providers';
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { flyFromLandmark } from '../../composables/use-element-flight.ts';
 import { useAccountStore } from '../../stores/account-store.ts';
 import { formatFullTime } from '../../utils/date-format.ts';
-import { getShortName, isSameAddress } from '../../utils/mail-address.ts';
 import BaseIcon from '../base/BaseIcon.vue';
 import PostmarkedStamp from '../brand/PostmarkedStamp.vue';
 import ProviderStamp from '../brand/ProviderStamp.vue';

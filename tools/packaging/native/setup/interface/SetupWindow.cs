@@ -3,7 +3,6 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Markup;
@@ -15,8 +14,6 @@ namespace VolantMail.Setup
     /// <summary>安装与卸载共用的窗口：显示一页内容，或显示进行中的航线。流程由 InstallFlow 与 UninstallFlow 决定</summary>
     internal sealed class SetupWindow
     {
-        /// <summary>WPF 没有字间距，逐字之间插入极窄的空格</summary>
-        private const string LetterSpacing = "\u200A\u200A";
         private const int EntranceDelayMs = 160;
         /// <summary>内容自上而下依次出现的间隔</summary>
         private const int EntranceStaggerMs = 55;
@@ -54,9 +51,9 @@ namespace VolantMail.Setup
             taskbar = Find<TaskbarItemInfo>("Taskbar");
             scene = new FlightScene(window);
 
-            TextBlock latinName = Find<TextBlock>("LatinName");
-            latinName.Text = string.Join(LetterSpacing, BuildInfo.LatinName.ToUpperInvariant().Select(letter => letter.ToString()));
-            AutomationProperties.SetName(latinName, BuildInfo.LatinName);
+            string[] words = BuildInfo.ProductName.Split(' ');
+            Find<TextBlock>("LeadingWord").Text = words[0];
+            Find<TextBlock>("TrailingWord").Text = words[1];
             primaryButton.Click += (sender, eventArguments) => page.OnPrimary();
             secondaryButton.Click += (sender, eventArguments) => page.OnSecondary();
             Find<Button>("ChangeLocationButton").Click += (sender, eventArguments) => page.OnChangeLocation();

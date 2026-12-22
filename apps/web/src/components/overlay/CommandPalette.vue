@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { MessageSummaryDto } from '@volant/shared/contracts';
+import { getShortName } from '@volant/shared/mail-address';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { isAbortError } from '../../api/http-client.ts';
 import { messageApi } from '../../api/message-api.ts';
@@ -9,7 +10,6 @@ import { useMessageNavigation } from '../../composables/use-message-navigation.t
 import { useNow } from '../../composables/use-now.ts';
 import type { IconName } from '../../constants/icons.ts';
 import { formatListTime } from '../../utils/date-format.ts';
-import { getShortName } from '../../utils/mail-address.ts';
 import { createDebouncer } from '../../utils/schedule.ts';
 import BaseIcon from '../base/BaseIcon.vue';
 import BaseScrollArea from '../base/BaseScrollArea.vue';
