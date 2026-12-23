@@ -133,6 +133,20 @@ export class FolderRepository {
     );
   }
 
+  /**
+   * 从头开始同步一个文件夹。邮件是边同步边显示的，用户可能马上就去操作，
+   * 因此先记下这些 UID 属于哪个 UIDVALIDITY，排队的操作才能对上号。
+   */
+  beginInitialSync(folderId: number, uidValidity: string): void {
+    this.#database.run(
+      `UPDATE folders SET
+         uid_validity = :uidValidity, uid_next = NULL, highest_modseq = NULL,
+         oldest_synced_uid = NULL, has_older = 1, last_synced_at = NULL
+       WHERE id = :folderId`,
+      { folderId, uidValidity },
+    );
+  }
+
   saveSyncState(folderId: number, state: FolderSyncState): void {
     this.#database.run(
       `UPDATE folders SET

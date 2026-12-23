@@ -116,10 +116,10 @@ export class OperationService {
   markAllRead(targetFolders: FolderRecord[]): void {
     const { database, messages, folders } = this.#dependencies;
     for (const folder of targetFolders) {
-      if (folder.uidNext === null || folder.uidNext <= 1) {
+      const throughUid = this.#findHighestSeenUid(folder);
+      if (throughUid < 1) {
         continue;
       }
-      const throughUid = folder.uidNext - 1;
       database.transaction(() => {
         messages.markReadThrough(folder.id, throughUid);
         folders.updateCounts(folder.id, { totalCount: folder.totalCount, unreadCount: 0 });
@@ -256,7 +256,7 @@ export class OperationService {
       return 0;
     } catch (error) {
       const failure = mapMailError(error);
-      logger.warn({ operationId: operation.id, code: failure.code, detail: failure.detail }, '操作未能同步到服务器');
+      logger.warn({ operationId: operation.id, ...failure.toLogFields() }, '操作未能同步到服务器');
       if (requiresUserAction(failure) || failure.code === 'ACCOUNT_NOT_FOUND') {
         return WAIT_UNTIL_ONLINE;
       }
@@ -391,6 +391,11 @@ export class OperationService {
   #cancelTimer(accountId: string): void {
     clearTimeout(this.#timers.get(accountId));
     this.#timers.delete(accountId);
+  }
+
+  /** 本地总是从最新的一封开始同步，因此服务器没有报告 UIDNEXT 时，本地最新的一封就是界限；没有邮件时为 0 */
+  #findHighestSeenUid(folder: FolderRecord): number {
+    return folder.uidNext === null ? (this.#dependencies.messages.findHighestUid(folder.id) ?? 0) : folder.uidNext - 1;
   }
 
   #describeFolder(folderId: number): { folderId: number; uidValidity: string } {

@@ -124,7 +124,7 @@ export class OAuthService {
       return { issuerName, failure: null };
     } catch (error) {
       const failure = mapMailError(error);
-      this.#dependencies.logger.warn({ issuerName, code: failure.code, detail: failure.detail }, '授权没有完成');
+      this.#dependencies.logger.warn({ issuerName, ...failure.toLogFields() }, '授权没有完成');
       this.#publishCompletion(flow, { grantId: null, email: null, failure });
       return { issuerName, failure };
     }

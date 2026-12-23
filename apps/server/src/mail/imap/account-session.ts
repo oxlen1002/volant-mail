@@ -107,7 +107,7 @@ export class AccountSession {
       if (failure && !wasStable) {
         this.#hooks.onStatusChange('offline', failure.toFailure());
       }
-      this.#logger.info({ failure: failure?.code, detail: failure?.detail, failedAttempts }, '主连接已断开，准备重连');
+      this.#logger.info({ ...failure?.toLogFields(), failedAttempts }, '主连接已断开，准备重连');
       await this.#reconnectDelay.wait(calculateBackoff(Math.max(0, failedAttempts - 1), MAIL_POLICY.retry));
     }
   }

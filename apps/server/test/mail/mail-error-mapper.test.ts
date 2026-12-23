@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
 import { describe, it } from 'node:test';
 import type { ErrorCode } from '@volant/shared/errors';
 import { explainBlockedSmtp, isConnectivityFailure, mapMailError } from '../../src/mail/mail-error-mapper.ts';
@@ -45,6 +46,38 @@ describe('邮件错误归类', () => {
   it('多地址同时连接失败时取首个具体原因', () => {
     const aggregate = new AggregateError([Object.assign(new Error('refused'), { code: 'ECONNREFUSED' })]);
     assert.equal(mapMailError(aggregate).code, 'MAIL_NETWORK_UNREACHABLE');
+  });
+
+  it('本机数据库与程序自身的错误不算到邮件服务器头上', () => {
+    const captureError = (run: () => unknown): unknown => {
+      try {
+        return run();
+      } catch (error) {
+        return error;
+      }
+    };
+    const database = new DatabaseSync(':memory:');
+    database.exec('CREATE TABLE folders (uid_next INTEGER NOT NULL) STRICT');
+    const insertion = database.prepare('INSERT INTO folders (uid_next) VALUES (:uidNext)');
+    const internalErrors = [
+      captureError(() => insertion.run({ uidNext: undefined as unknown as number })),
+      captureError(() => insertion.run({ uidNext: null })),
+      captureError(() => JSON.parse('{')),
+      captureError(() => (undefined as unknown as string).length),
+    ];
+    database.close();
+    internalErrors.push(captureError(() => database.prepare('SELECT 1')));
+    for (const internalError of internalErrors) {
+      assert.ok(internalError instanceof Error);
+      const failure = mapMailError(internalError);
+      assert.deepEqual([failure.code, failure.detail], ['INTERNAL_ERROR', internalError.message]);
+      assert.equal(failure.toLogFields().err, internalError, '日志里要有原始错误');
+    }
+
+    // fetch 连不上服务器时抛出的同样是 TypeError
+    const networkFailure = mapMailError(new TypeError('fetch failed', { cause: new Error('connect ECONNREFUSED') }));
+    assert.notEqual(networkFailure.code, 'INTERNAL_ERROR');
+    assert.equal(networkFailure.toLogFields().err, undefined);
   });
 
   it('收信正常而发信端口连不上时指出端口被拦截；域名有误或密码不对时维持原来的说法', () => {

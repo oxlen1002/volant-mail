@@ -1,6 +1,6 @@
 {
   "name": "@volant/web",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -12,7 +12,7 @@
     "test": "node --test \"src/**/*.test.ts\""
   },
   "dependencies": {
-    "@volant/shared": "1.1.0",
+    "@volant/shared": "1.1.1",
     "@tanstack/vue-virtual": "^3.14.4",
     "dompurify": "^3.5.2",
     "pinia": "^4.1.1",

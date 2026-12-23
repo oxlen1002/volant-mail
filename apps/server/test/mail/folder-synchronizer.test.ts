@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
-import { encodeMailboxName, type MailSandbox, startMailSandbox } from '@volant/mail-sandbox';
+import { encodeMailboxName, type MailSandbox, type MailSandboxOptions, startMailSandbox } from '@volant/mail-sandbox';
 import { getProvider } from '@volant/shared/providers';
 import type { ImapFlow } from 'imapflow';
 import { Database } from '../../src/database/database.ts';
@@ -18,11 +18,14 @@ import { insertAccount } from '../support/record-factory.ts';
 
 const USER = { email: 'lin@sandbox.test', password: 'sandbox-code', displayName: '林舟' };
 
-/** 同一组行为在支持与不支持 CONDSTORE 的服务器上都必须成立 */
-for (const { label, plugins } of [
-  { label: '标准服务器', plugins: ['ID', 'IDLE', 'MOVE', 'UIDPLUS', 'SPECIAL-USE'] },
-  { label: '支持 CONDSTORE 的服务器', plugins: ['ID', 'IDLE', 'MOVE', 'UIDPLUS', 'SPECIAL-USE', 'ENABLE', 'CONDSTORE'] },
-]) {
+/** 各家服务器支持的扩展、报告的信息多少不一，同一组行为在它们上面都必须成立 */
+const SERVER_VARIANTS: ReadonlyArray<{ label: string; traits: Pick<MailSandboxOptions, 'plugins' | 'omitsUidNext'> }> = [
+  { label: '标准服务器', traits: { plugins: ['ID', 'IDLE', 'MOVE', 'UIDPLUS', 'SPECIAL-USE'] } },
+  { label: '支持 CONDSTORE 的服务器', traits: { plugins: ['ID', 'IDLE', 'MOVE', 'UIDPLUS', 'SPECIAL-USE', 'ENABLE', 'CONDSTORE'] } },
+  { label: '不报告 UIDNEXT 的服务器', traits: { plugins: ['ID', 'UIDPLUS', 'SPECIAL-USE'], omitsUidNext: true } },
+];
+
+for (const { label, traits } of SERVER_VARIANTS) {
   describe(`FolderSynchronizer · ${label}`, () => {
     let sandbox: MailSandbox;
     let client: ImapFlow;
@@ -57,7 +60,7 @@ for (const { label, plugins } of [
         .map((message) => message.uid);
 
     before(async () => {
-      sandbox = await startMailSandbox({ users: [USER], plugins });
+      sandbox = await startMailSandbox({ users: [USER], ...traits });
     });
 
     after(async () => {
@@ -96,6 +99,52 @@ for (const { label, plugins } of [
       assert.equal(await synchronizer.loadOlder(client, getInbox()), 20);
       assert.equal(getInbox().hasOlder, false);
       assert.deepEqual(listInboxUids(), Array.from({ length: 320 }, (_, index) => 320 - index));
+    });
+
+    it('首次同步中途断线，重连后从头再来，半途留下的邮件也会与服务器对齐', async () => {
+      const mailbox = sandbox.mailbox(USER.email);
+      for (let index = 1; index <= 80; index += 1) {
+        mailbox.addMessage('INBOX', { raw: `Subject: mail ${index}\r\n\r\nbody` });
+      }
+      const interruption = sandbox.imapServer.script.add({ on: 'command', command: 'FETCH', nth: 2, send: '* BYE\r\n', close: true });
+      await assert.rejects(synchronizeInbox());
+      assert.equal(interruption.hits, 1);
+      assert.equal(getInbox().lastSyncedAt, null);
+      assert.equal(listInboxUids().length, 50, '断线前收到的第一批已经可以阅读');
+      interruption.remove();
+
+      // 重连之前，已经收到的邮件在别处被删除、标为已读
+      mailbox.expungeMessages('INBOX', [79]);
+      mailbox.setFlags('INBOX', [80], ['\\Seen']);
+      client = await connect();
+      assert.equal((await synchronizeInbox()).isInitialSync, true);
+      assert.deepEqual(listInboxUids().sort((left, right) => left - right), mailbox.listMessages('INBOX').map(({ uid }) => uid));
+      assert.equal(messages.listCachedStates(getInbox().id, 80)[0]?.isRead, true);
+      assert.equal(getInbox().unreadCount, 78);
+      const repeated = await synchronizeInbox();
+      assert.deepEqual([repeated.isInitialSync, repeated.hasChanges], [false, false]);
+    });
+
+    it('同步期间别处改了标记：服务器插进来的通知不会被当成邮件', async () => {
+      const mailbox = sandbox.mailbox(USER.email);
+      for (let index = 1; index <= 60; index += 1) {
+        mailbox.addMessage('INBOX', { raw: `Subject: mail ${index}\r\n\r\nbody` });
+      }
+      // 首批抓取最近 50 封。通知可能不带 UID，可能属于还没轮到的邮件，也可能先于或晚于邮件本身
+      sandbox.imapServer.script.add({
+        on: 'response',
+        command: 'FETCH',
+        untagged: true,
+        times: 1,
+        before: '* 60 FETCH (FLAGS (\\Seen))\r\n* 5 FETCH (UID 5 FLAGS (\\Seen))\r\n* 58 FETCH (UID 58 FLAGS ())\r\n',
+      });
+      sandbox.imapServer.script.add({ on: 'response', command: 'FETCH', untagged: false, times: 1, before: '* 59 FETCH (FLAGS (\\Seen))\r\n' });
+
+      const outcome = await synchronizeInbox();
+      assert.equal(outcome.insertedIds.length, 60);
+      const cachedStates = messages.listCachedStates(getInbox().id, 1);
+      assert.deepEqual(cachedStates.filter(({ isUnreadable }) => isUnreadable), []);
+      assert.deepEqual(cachedStates.filter(({ isRead }) => isRead).map(({ uid }) => uid), [59], '标记以后到的为准');
     });
 
     it('增量同步能发现新邮件、标记变化与删除', async () => {

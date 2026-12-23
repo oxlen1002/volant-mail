@@ -95,8 +95,8 @@ export async function loadBody(client: ImapFlow, message: MessageRecord): Promis
     return { html: null, text: '' };
   }
   const query = { uid: true, bodyParts: [...new Set(parts)] };
-  const contents = indexPartsByUid(await client.fetchAll(String(message.uid), query, { uid: true })).get(message.uid);
-  return contents ? assembleBody(message.bodySegments, contents) : null;
+  const fetchedMessage = await client.fetchOne(String(message.uid), query, { uid: true });
+  return fetchedMessage ? assembleBody(message.bodySegments, fetchedMessage.bodyParts ?? new Map()) : null;
 }
 
 /** 供搜索索引与摘要使用的纯文本 */

@@ -9,12 +9,14 @@ import type {
   MessagePageDto,
   OperationReceiptDto,
   RemoteSearchResultDto,
+  ServerEvent,
 } from '@volant/shared/contracts';
+import { buildAccountRequest } from '../support/api-client.ts';
 import { composeRawMail, type MailFixture } from '../support/mail-fixture.ts';
 import { connectAccount, startTestApplication, type TestApplication } from '../support/test-application.ts';
 
 const STANDARD_USER = { email: 'lin@sandbox.test', password: 'sandbox-code', displayName: '林舟' };
-/** 没有 MOVE、也没有归档文件夹，对应网易与阿里的实际情况 */
+/** 没有 MOVE 与归档文件夹，也不报告 UIDNEXT：把国内邮箱服务器缺少的东西集中到一台上 */
 const LEGACY_USER = { email: 'lin@legacy.test', password: 'sandbox-code', displayName: '林舟', layout: 'qq' as const };
 
 describe('邮件操作', () => {
@@ -26,7 +28,7 @@ describe('邮件操作', () => {
   before(async () => {
     [standardSandbox, legacySandbox] = await Promise.all([
       startMailSandbox({ users: [STANDARD_USER] }),
-      startMailSandbox({ users: [LEGACY_USER], plugins: ['ID', 'SPECIAL-USE'] }),
+      startMailSandbox({ users: [LEGACY_USER], plugins: ['ID', 'SPECIAL-USE'], omitsUidNext: true }),
     ]);
   });
 
@@ -35,8 +37,10 @@ describe('邮件操作', () => {
   });
 
   beforeEach(async () => {
-    standardSandbox.imapServer.control.reset();
-    legacySandbox.imapServer.control.reset();
+    for (const { imapServer } of [standardSandbox, legacySandbox]) {
+      imapServer.control.reset();
+      imapServer.script.clear();
+    }
     app = await startTestApplication();
   });
 
@@ -79,6 +83,15 @@ describe('邮件操作', () => {
     const folder = (await app.request<FolderDto[]>('/api/folders')).find((candidate) => candidate.role === role);
     assert.ok(folder, `没有角色为 ${role} 的文件夹`);
     return folder;
+  }
+
+  /** 上线之后还有一轮后台检查，等它结束再动手，结果才不会受影响 */
+  async function connectAndSettle(sandbox: MailSandbox, user: typeof STANDARD_USER): Promise<AccountDto> {
+    const connectedAccount = await connectAccount(app, sandbox, user);
+    const isOnlineUpdate = (event: ServerEvent): boolean =>
+      event.type === 'account.updated' && event.account.id === connectedAccount.id && event.account.status === 'online';
+    await app.waitFor(() => app.events.filter(isOnlineUpdate).length > 1, '上线后的首轮检查结束');
+    return connectedAccount;
   }
 
   it('标记已读与星标：本地立即生效，随后同步到服务器', async () => {
@@ -176,6 +189,94 @@ describe('邮件操作', () => {
     await deliver(standardSandbox, STANDARD_USER.email, [{ subject: 'later' }]);
     await app.waitForEvent('messages.received', (event) => event.messages[0]?.subject === 'later');
     assert.deepEqual(await app.listSubjects('scope=unread'), ['later']);
+  });
+
+  it('离线时点“全部已读”，期间到达的新邮件不受影响；服务器不报告 UIDNEXT 时也一样', async () => {
+    for (const [sandbox, user] of [
+      [standardSandbox, STANDARD_USER],
+      [legacySandbox, LEGACY_USER],
+    ] as const) {
+      await deliver(sandbox, user.email, Array.from({ length: 205 }, (_, index) => ({ subject: `mail-${index}` })));
+      const { id: accountId } = await connectAndSettle(sandbox, user);
+      await sandbox.suspendImap();
+      await app.request('/api/messages/mark-all-read', { method: 'POST', body: { scope: 'inbox', accountId } });
+      assert.deepEqual(await app.listSubjects(`scope=unread&accountId=${accountId}`), []);
+
+      await deliver(sandbox, user.email, [{ subject: 'later' }]);
+      await sandbox.resumeImap();
+      await app.request(`/api/accounts/${accountId}/sync`, { method: 'POST' });
+      const readUnreadUids = (): number[] =>
+        sandbox
+          .mailbox(user.email)
+          .listMessages('INBOX')
+          .filter(({ flags }) => !flags.includes('\\Seen'))
+          .map(({ uid }) => uid);
+      // 最早的 5 封从未下载到本地，同样要标为已读
+      await app.waitFor(() => readUnreadUids().length === 1, '服务器只剩一封未读');
+      assert.deepEqual(readUnreadUids(), [206]);
+      assert.deepEqual(await app.listSubjects(`scope=unread&accountId=${accountId}`), ['later']);
+    }
+  });
+
+  it('首次同步还没结束时的操作同样会送到服务器', async () => {
+    // 第二批邮件头迟迟不到，此时第一批已经显示在界面上
+    standardSandbox.imapServer.script.add({ on: 'command', command: 'FETCH', nth: 2, times: 1, delay: 1000, run: true });
+    await deliver(standardSandbox, STANDARD_USER.email, Array.from({ length: 60 }, (_, index) => ({ subject: `mail-${index}` })));
+    await app.request('/api/accounts', { method: 'POST', body: buildAccountRequest(standardSandbox, STANDARD_USER) });
+    const { id } = await app.waitFor(async () => (await app.listMessages('scope=inbox'))[0], '第一批邮件出现');
+    await app.request('/api/messages/flags', { method: 'POST', body: { messageIds: [id], isRead: true } });
+    assert.equal(app.events.some((event) => event.type === 'account.updated' && event.account.status === 'online'), false, '此时应当还在首次同步');
+
+    await app.waitFor(() => readServerFlags().at(-1)?.includes('\\Seen'), '服务器收到标记');
+    assert.equal(app.events.some((event) => event.type === 'operation.failed'), false);
+    assert.equal((await findFolder('inbox')).unreadCount, 59);
+  });
+
+  it('读取正文时别处恰好改了标记，预览与正文照常显示', async () => {
+    // 服务器把“标记变了”的通知插在正文之后、命令结束之前
+    standardSandbox.imapServer.script.add({
+      on: 'response',
+      command: 'UID FETCH',
+      untagged: false,
+      before: '* 1 FETCH (UID 1 FLAGS (\\Seen))\r\n',
+    });
+    await connectStandardAccount([{ subject: 'alpha', text: '周五下午三点开会' }]);
+    const { id } = await app.findMessage('alpha');
+    const detail = await app.request<MessageDetailDto>(`/api/messages/${id}`);
+    assert.match(detail.bodyText ?? '', /周五下午三点开会/);
+    await app.waitFor(async () => (await app.findMessage('alpha')).snippet === '周五下午三点开会', '预览出现');
+  });
+
+  it('后台检查只重新同步有变化的文件夹，没有变化时不惊动界面；服务器不报告 UIDNEXT 时也一样', async () => {
+    for (const [sandbox, user, sentPath] of [
+      [standardSandbox, STANDARD_USER, 'Sent'],
+      [legacySandbox, LEGACY_USER, 'Sent Messages'],
+    ] as const) {
+      const { id: accountId } = await connectAndSettle(sandbox, user);
+      const openedFolders: Array<string | null> = [];
+      const recordOpening = ({ type, session }: { type: string; session: { mailbox: string | null } }): void => {
+        if (type === 'select') {
+          openedFolders.push(session.mailbox);
+        }
+      };
+      sandbox.imapServer.on('session', recordOpening);
+      const checkForChanges = async (): Promise<ServerEvent[]> => {
+        const since = app.events.length;
+        await app.request(`/api/accounts/${accountId}/sync`, { method: 'POST' });
+        await app.waitForEvent('account.updated', ({ account: { id } }) => id === accountId, { since });
+        return app.events.slice(since);
+      };
+
+      const idleEvents = await checkForChanges();
+      assert.equal(openedFolders.includes(sentPath), false, `${sentPath} 没有变化，不该重新同步`);
+      // 垃圾邮件、已删除等文件夹从未打开过，没有旧的 UIDNEXT 可比，不能因此当成有变化
+      assert.equal(idleEvents.some(({ type }) => type === 'folders.changed'), false, '没有变化，不该让界面刷新文件夹');
+      await deliver(sandbox, user.email, [{ subject: 'sent elsewhere' }], sentPath);
+      await checkForChanges();
+      assert.equal(openedFolders.includes(sentPath), true, `${sentPath} 多了一封，应当重新同步`);
+      assert.deepEqual(await app.listSubjects(`scope=sent&accountId=${accountId}`), ['sent elsewhere']);
+      sandbox.imapServer.off('session', recordOpening);
+    }
   });
 
   it('服务器重建文件夹后，排队中的删除会作废，不会误删编号相同的其他邮件', async () => {

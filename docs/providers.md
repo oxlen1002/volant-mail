@@ -52,6 +52,7 @@ npm run probe:providers -- gmail qq --proxy=socks5://127.0.0.1:7890
 | --- | --- | --- |
 | 网易 163 / 126 | 登录后必须发送 ID 命令，否则打开收件箱返回 Unsafe Login | 登录后自动补发 |
 | 网易 163 / 126 | 不支持推送，`NOOP` 也不保证带回新邮件 | 改为定时重新打开收件箱（90 秒） |
+| 网易 163 / 126 | 打开文件夹、查询状态时都不报告下一封邮件的编号（UIDNEXT） | 收件箱照常逐封核对，其他文件夹看邮件数量有没有变化，打开时再逐封核对；“全部已读”以已经收到的最新一封为界 |
 | 网易各域名 | 发信没有开放 587 | 备用端口使用 994 |
 | QQ 邮箱 | 按 Message-ID 搜索不可靠 | 检查“已发送”里有没有副本时，逐封比对最近的信头 |
 | iCloud Mail | 收信用户名是 @ 之前的部分，发信用完整地址 | 依次尝试两种写法 |
@@ -109,7 +110,8 @@ npm run probe:providers -- gmail qq --proxy=socks5://127.0.0.1:7890
 
 **网易**
 [开启 IMAP 与授权码](https://help.mail.163.com/faqDetail.do?code=d7a5dc8471cd0c0e8b4b8f4f8e49998b374173cfe9171305fa1ce630d7f67ac2a5feb28b66796d3b) ·
-[Unsafe Login 与 ID 命令](https://github.com/pimalaya/himalaya/issues/651)
+[Unsafe Login 与 ID 命令](https://github.com/pimalaya/himalaya/issues/651) ·
+[不报告 UIDNEXT 的通信记录](https://github.com/maathimself/mailflow/issues/927)
 
 **阿里云**
 [三方客户端安全密码](https://help.aliyun.com/zh/document_detail/444269.html)

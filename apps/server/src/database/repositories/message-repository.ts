@@ -273,6 +273,15 @@ export class MessageRepository {
       }));
   }
 
+  /** 本地缓存里最新一封的 UID；文件夹里没有邮件时为 null */
+  findHighestUid(folderId: number): number | null {
+    const row = this.#database.get<{ highest_uid: number | null }>(
+      'SELECT MAX(uid) AS highest_uid FROM messages WHERE folder_id = :folderId',
+      { folderId },
+    );
+    return row?.highest_uid ?? null;
+  }
+
   filterUnknownUids(folderId: number, uids: number[]): number[] {
     const knownUids = new Set(
       this.#database

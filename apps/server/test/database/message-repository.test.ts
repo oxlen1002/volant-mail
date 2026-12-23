@@ -58,6 +58,13 @@ describe('MessageRepository', () => {
     assert.equal(messages.listPage(listCriteria({})).length, 3);
   });
 
+  it('按文件夹找出最新一封的 UID，没有邮件时为空', () => {
+    assert.equal(messages.findHighestUid(folderId('INBOX')), null);
+    messages.insertHeaders(account.id, folderId('INBOX'), [buildHeader(7), buildHeader(3)]);
+    messages.insertHeaders(account.id, folderId('Sent'), [buildHeader(40)]);
+    assert.equal(messages.findHighestUid(folderId('INBOX')), 7);
+  });
+
   it('游标分页在时间相同时也不会重复或遗漏', () => {
     const headers = Array.from({ length: 25 }, (_, index) => buildHeader(index + 1, { receivedAt: 1_700_000_000_000 }));
     messages.insertHeaders(account.id, folderId('INBOX'), headers);

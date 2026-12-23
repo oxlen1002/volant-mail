@@ -9,6 +9,12 @@ interface AppErrorOptions {
   cause?: unknown;
 }
 
+interface FailureLogFields {
+  code: ErrorCode;
+  detail: string | null;
+  err?: unknown;
+}
+
 export class AppError extends Error {
   readonly code: ErrorCode;
   readonly detail: string | null;
@@ -26,5 +32,14 @@ export class AppError extends Error {
 
   toFailure(): FailureInfo {
     return { code: this.code, message: this.message, detail: this.detail };
+  }
+
+  /** 写进日志的字段。程序内部错误要附上原始错误与堆栈，“请查看日志”才有内容可看 */
+  toLogFields(): FailureLogFields {
+    return {
+      code: this.code,
+      detail: this.detail,
+      ...(this.code === 'INTERNAL_ERROR' ? { err: this.cause ?? this } : {}),
+    };
   }
 }

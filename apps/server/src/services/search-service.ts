@@ -94,7 +94,7 @@ export class SearchService {
           if (isConnectivityFailure(failure)) {
             throw failure;
           }
-          this.#dependencies.logger.warn({ folderId: folder.id, detail: failure.detail }, '该文件夹不支持服务器搜索，已跳过');
+          this.#dependencies.logger.warn({ folderId: folder.id, ...failure.toLogFields() }, '该文件夹不支持服务器搜索，已跳过');
         }
       }
       return matches;

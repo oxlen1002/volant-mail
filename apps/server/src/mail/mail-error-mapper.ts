@@ -54,6 +54,11 @@ const INCOMPLETE_DOWNLOAD_CODE = 'DownloadIncomplete';
 
 const TLS_CODE_PATTERN = /^(CERT_|ERR_TLS|ERR_SSL|EPROTO$|ETLS$|UNABLE_TO_|DEPTH_ZERO|SELF_SIGNED|HOSTNAME_MISMATCH|STARTTLS_INJECTION)/;
 
+/** node:sqlite 自己的错误；参数类型不对时抛出的是 TypeError，由下面的类型判断覆盖 */
+const DATABASE_CODE_PATTERN = /^ERR_(SQLITE|INVALID_STATE)/;
+
+const RUNTIME_FAULT_TYPES = [TypeError, RangeError, ReferenceError, SyntaxError] as const;
+
 interface ResponseRule {
   pattern: RegExp;
   code: ErrorCode;
@@ -133,6 +138,15 @@ function mapSmtpRejection(error: MailProtocolError): ErrorCode | null {
   return null;
 }
 
+/**
+ * 出错的是程序自身或本机数据库，与邮件服务器无关。
+ * 协议库只抛普通的 Error；fetch 连不上时虽然也是 TypeError，但会在 cause 里写明网络原因。
+ */
+function isInternalFault(error: MailProtocolError): boolean {
+  const isRuntimeFault = RUNTIME_FAULT_TYPES.some((faultType) => error instanceof faultType) && error.cause === undefined;
+  return isRuntimeFault || DATABASE_CODE_PATTERN.test(toText(error.code));
+}
+
 function classify(error: MailProtocolError): { code: ErrorCode; message?: string } {
   const code = toText(error.code);
   const reply = extractServerReply(error);
@@ -163,7 +177,10 @@ function classify(error: MailProtocolError): { code: ErrorCode; message?: string
   if (NETWORK_CODES.has(code)) {
     return { code: 'MAIL_NETWORK_UNREACHABLE' };
   }
-  return { code: code === INCOMPLETE_DOWNLOAD_CODE ? 'MAIL_DOWNLOAD_INTERRUPTED' : 'MAIL_SERVER_ERROR' };
+  if (code === INCOMPLETE_DOWNLOAD_CODE) {
+    return { code: 'MAIL_DOWNLOAD_INTERRUPTED' };
+  }
+  return { code: isInternalFault(error) ? 'INTERNAL_ERROR' : 'MAIL_SERVER_ERROR' };
 }
 
 /** 把协议库抛出的任意错误收敛为统一错误码，界面据此给出下一步指引 */

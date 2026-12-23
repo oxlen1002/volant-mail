@@ -71,7 +71,8 @@ export function toFolderDescriptors(entries: ListResponse[]): FolderDescriptor[]
     path: entry.path,
     name: entry.name,
     parentPath: entry.parentPath,
-    delimiter: entry.delimiter,
+    // 服务器没有文件夹层级时分隔符为 NIL，协议库给出的是 undefined，与它的类型声明不符
+    delimiter: entry.delimiter ?? '',
     role: roleByPath.get(entry.path) ?? null,
     isSelectable: !isUnselectable(entry),
   }));

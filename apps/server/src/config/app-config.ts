@@ -5,7 +5,7 @@ import { MAIL_POLICY } from './mail-policy.ts';
 
 export const APP_ID = 'volant-mail';
 export const DEFAULT_DATA_DIR_NAME = '.volant-mail';
-export const APP_VERSION = '1.1.0';
+export const APP_VERSION = '1.1.1';
 
 const DEFAULT_PORT = 27460;
 const WEB_DEV_SERVER_PORT = 27461;

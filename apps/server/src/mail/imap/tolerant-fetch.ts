@@ -30,6 +30,23 @@ function isRejectedForContent(error: unknown, client: ImapFlow): boolean {
 }
 
 /**
+ * 抓取期间服务器随时可以插入“标记变了”的通知，例如手机上刚好把某封标为已读。
+ * 通知与抓取结果是同一种回复，协议库会一并返回：它可能没有 UID，也可能属于没有请求的邮件。
+ * 因此只保留请求过的邮件，同一封的多条回复合并成一条，标记以后到的为准。
+ */
+function combineResponses(responses: FetchMessageObject[], ids: readonly number[], byUid: boolean): FetchMessageObject[] {
+  const requestedIds = new Set(ids);
+  const messagesById = new Map<number, FetchMessageObject>();
+  for (const response of responses) {
+    const id = byUid ? response.uid : response.seq;
+    if (requestedIds.has(id)) {
+      messagesById.set(id, { ...messagesById.get(id), ...response });
+    }
+  }
+  return [...messagesById.values()].filter(({ uid }) => uid !== undefined);
+}
+
+/**
  * 个别损坏的邮件会让服务器拒绝整条 FETCH（Dovecot、Exchange 都有这种情况）。
  * 被拒绝时对半拆开重试，把问题限制在那一封上；否则一封坏邮件就会让整个账户一直同步不下去。
  * 多封邮件一封都读不出时，说明是服务器整体异常，照常抛错由上层稍后重试。
@@ -45,9 +62,9 @@ export async function fetchTolerantly(
   let firstRejection: unknown = null;
   const fetchRange = async (range: readonly number[], currentQuery: FetchQueryObject): Promise<FetchMessageObject[]> => {
     try {
-      const messages = await client.fetchAll(formatRange(range), currentQuery, { uid: byUid });
+      const responses = await client.fetchAll(formatRange(range), currentQuery, { uid: byUid });
       hasReadableMessage ||= currentQuery === query;
-      return messages;
+      return combineResponses(responses, range, byUid);
     } catch (error) {
       firstRejection ??= error;
       remainingRejections -= 1;

@@ -23,7 +23,7 @@ export interface FolderSyncOutcome {
 /** SELECT 时刻的快照。同步过程中服务器可能继续推送变化，必须以快照为准才不会漏掉中间的更新 */
 interface MailboxSnapshot {
   uidValidity: string;
-  uidNext: number;
+  uidNext: number | null;
   highestModseq: bigint | null;
   messageCount: number;
 }
@@ -77,7 +77,8 @@ interface FolderSynchronizerDependencies {
 function takeSnapshot(mailbox: MailboxObject): MailboxSnapshot {
   return {
     uidValidity: String(mailbox.uidValidity),
-    uidNext: mailbox.uidNext,
+    // ImapFlow 的类型声明里它总有值，实际上网易等服务器并不报告；RFC 3501 也写明它可能缺失
+    uidNext: mailbox.uidNext ?? null,
     highestModseq: mailbox.noModseq ? null : (mailbox.highestModseq ?? null),
     messageCount: mailbox.exists,
   };
@@ -122,7 +123,8 @@ export class FolderSynchronizer {
       if (isRebuilt) {
         this.#messages.deleteByFolder(folder.id);
       }
-      const isInitialSync = folder.uidValidity === null || isRebuilt;
+      // 上次可能同步到一半就断线，因此以完整同步过为准，不看有没有记下 UIDVALIDITY
+      const isInitialSync = folder.lastSyncedAt === null || isRebuilt;
       const changes = isInitialSync
         ? await this.#fillInitialWindow(client, folder, snapshot, onBatchStored)
         : await this.#reconcileWindow(client, folder, snapshot, onBatchStored);
@@ -202,6 +204,8 @@ export class FolderSynchronizer {
     snapshot: MailboxSnapshot,
     onBatchStored: () => void,
   ): Promise<WindowChanges> {
+    this.#folders.beginInitialSync(folder.id, snapshot.uidValidity);
+    const hasLeftovers = this.#messages.findHighestUid(folder.id) !== null;
     const insertedIds: number[] = [];
     let oldestSyncedUid: number | null = null;
     const windowStart = Math.max(1, snapshot.messageCount - initialMessageCount + 1);
@@ -216,13 +220,14 @@ export class FolderSynchronizer {
       onBatchStored();
     }
     const hasOlder = windowStart > 1;
-    return {
-      insertedIds,
-      hasChanges: true,
-      // 窗口已覆盖整个文件夹时下界取 1，后续收到的任何邮件都在窗口内
-      oldestSyncedUid: hasOlder ? oldestSyncedUid : 1,
-      hasOlder,
-    };
+    // 窗口已覆盖整个文件夹时下界取 1，后续收到的任何邮件都在窗口内
+    const syncWindow: SyncWindow = { oldestSyncedUid: hasOlder ? oldestSyncedUid : 1, hasOlder };
+    if (!hasLeftovers) {
+      return { insertedIds, hasChanges: true, ...syncWindow };
+    }
+    // 上次没同步完就断线时留下的邮件，可能已经在别处删除或改了标记，需要完整比对一次
+    const corrections = await this.#reconcileWindow(client, { ...folder, ...syncWindow, highestModseq: null }, snapshot, onBatchStored);
+    return { ...corrections, insertedIds: [...insertedIds, ...corrections.insertedIds], hasChanges: true };
   }
 
   async #reconcileWindow(

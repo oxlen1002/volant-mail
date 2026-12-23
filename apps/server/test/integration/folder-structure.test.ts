@@ -63,6 +63,20 @@ describe('网页端调整文件夹', () => {
     assert.ok(await findFolder('INBOX').then((folder) => folder?.role === 'inbox'));
   });
 
+  it('服务器没有文件夹层级（分隔符为空）时照常更新', async () => {
+    sandbox.imapServer.script.add({
+      on: 'response',
+      command: 'LIST',
+      untagged: true,
+      mutate: (response) => {
+        response.attributes[1] = null;
+      },
+    });
+    sandbox.mailbox(USER.email).createMailbox('Travel');
+    await synchronize();
+    await app.waitFor(() => findFolder('Travel'), '新文件夹出现', 5_000);
+  });
+
   it('服务器不回应登出时，退出不会被拖住', async () => {
     sandbox.imapServer.script.add({ on: 'command', command: 'LOGOUT', drop: true });
     const startedAt = Date.now();

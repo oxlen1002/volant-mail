@@ -134,7 +134,7 @@ export class DeliveryService {
       await this.#complete(draft, account, mail, receipt);
     } catch (error) {
       const failure = mapMailError(error);
-      logger.warn({ draftId, code: failure.code, detail: failure.detail }, '邮件未能发出');
+      logger.warn({ draftId, ...failure.toLogFields() }, '邮件未能发出');
       this.#handleFailure(draft, failure);
     }
   }

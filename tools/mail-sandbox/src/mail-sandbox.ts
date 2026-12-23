@@ -24,6 +24,8 @@ export interface MailSandboxOptions {
   oauthPort?: number;
   /** 模拟网易：登录后未发送 ID 就 SELECT 会被判定为不安全登录 */
   requiresIdAfterLogin?: boolean;
+  /** 模拟网易：打开文件夹与查询状态时都不报告 UIDNEXT */
+  omitsUidNext?: boolean;
   /** 在模拟的 Microsoft 登录服务里注册这个应用，授权请求会自动通过 */
   microsoftClientId?: string;
   /** 模拟 Google 登录与 Gmail 接口，并注册这个应用；授权请求会自动通过 */
@@ -87,6 +89,25 @@ function createUnsafeLoginRules(): ScriptRule[] {
   ];
 }
 
+/**
+ * 网易不报告 UIDNEXT：打开文件夹时没有这一行，查询状态时命令照常成功，只是结果里少了这一项。
+ * 这是服务器的固定特征而不是故障，写成插件，测试清空脚本规则时不会一并去掉。
+ */
+function omitUidNext(server: IMAPServer): void {
+  server.outputHandlers.push((_connection, response, description) => {
+    if (description === 'SELECT UIDNEXT' || description === 'EXAMINE UIDNEXT') {
+      response.skipResponse = true;
+    } else if (response.command === 'STATUS') {
+      // 状态列表形如（名称 值 名称 值 …），名称与值要一起去掉
+      const statusItems: Array<{ value: string } | number> = response.attributes[1];
+      const nameIndex = statusItems.findIndex((item) => typeof item === 'object' && item.value === 'UIDNEXT');
+      if (nameIndex >= 0) {
+        statusItems.splice(nameIndex, 2);
+      }
+    }
+  });
+}
+
 /** 模拟的登录服务。Google 与微软换发刷新令牌的规则不同，注册了 Google 应用时按 Google 的来 */
 function createOAuthOptions({ oauthPort, accessTokenTtl, microsoftClientId, googleApplication }: MailSandboxOptions): IMAPServerOptions['oauth'] {
   const clients = {
@@ -136,7 +157,7 @@ export class MailSandbox {
   constructor(options: MailSandboxOptions) {
     this.#users = options.users;
     this.imapServer = imapkit({
-      plugins: [...(options.plugins ?? DEFAULT_PLUGINS), ...OAUTH_PLUGINS],
+      plugins: [...(options.plugins ?? DEFAULT_PLUGINS), ...OAUTH_PLUGINS, ...(options.omitsUidNext ? [omitUidNext] : [])],
       ...(options.quirks ? { quirks: options.quirks } : {}),
       ...(options.requiresIdAfterLogin ? { script: createUnsafeLoginRules() } : {}),
       users: Object.fromEntries(

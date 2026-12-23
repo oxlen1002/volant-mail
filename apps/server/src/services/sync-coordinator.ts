@@ -239,7 +239,8 @@ export class SyncCoordinator {
     const hasChanges =
       counts.totalCount !== folder.totalCount ||
       counts.unreadCount !== folder.unreadCount ||
-      (status.uidNext !== undefined && status.uidNext !== folder.uidNext);
+      // 没有旧值可比时只看数量，否则会在每次轮询时都误判为有变化
+      (status.uidNext !== undefined && folder.uidNext !== null && status.uidNext !== folder.uidNext);
     const isTracked = folder.lastSyncedAt !== null || ALWAYS_SYNCED_ROLES.has(folder.role);
     if (isTracked && (hasChanges || folder.lastSyncedAt === null)) {
       await this.#synchronizeFolder(client, folder);

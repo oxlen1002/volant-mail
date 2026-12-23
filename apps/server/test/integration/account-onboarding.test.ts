@@ -18,8 +18,13 @@ describe('账户接入', () => {
 
   before(async () => {
     [neteaseSandbox, standardSandbox] = await Promise.all([
-      // 与真实的 163/126 一致：没有 IDLE 与 MOVE，登录后不发 ID 就拒绝打开邮箱
-      startMailSandbox({ users: [NETEASE_USER], plugins: ['ID', 'UIDPLUS', 'SPECIAL-USE'], requiresIdAfterLogin: true }),
+      // 与真实的 163/126 一致：没有 IDLE 与 MOVE，不报告 UIDNEXT，登录后不发 ID 就拒绝打开邮箱
+      startMailSandbox({
+        users: [NETEASE_USER],
+        plugins: ['ID', 'UIDPLUS', 'SPECIAL-USE'],
+        requiresIdAfterLogin: true,
+        omitsUidNext: true,
+      }),
       startMailSandbox({ users: [APPLE_USER, GMAIL_USER, LARK_USER] }),
     ]);
   });
